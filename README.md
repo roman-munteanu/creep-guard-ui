@@ -1,0 +1,350 @@
+# CreepGuard — Frontend (`creep-guard-ui`)
+
+> Web app for **CreepGuard**, the supplier price-creep and food-cost guard for independent restaurants, cafés and bakeries.
+> Vue 3 + TypeScript + Vite + Bootstrap 5. Backend, infrastructure and Terraform live in **`creep-guard-be`**.
+>
+> **MVP scope:** English-only UI, served at the **AWS-generated CloudFront URL** (`https://dXXXXXXXXXXXXX.cloudfront.net`), with **CSV / XLSX / text-PDF** invoice upload. The custom domain `creepguard.gemheap.com` (Step 7), photo upload (Step 8), Romanian/Russian (Step 9) and Paddle billing (Step 10) come after the MVP. Step numbers refer to the implementation plan in the `creep-guard-be` README.
+
+---
+
+## Table of Contents
+
+1. [Project Description](#1-project-description)
+2. [How It Works](#2-how-it-works)
+3. [UI Technical Stack](#3-ui-technical-stack)
+4. [Project Structure](#4-project-structure)
+5. [Build & Deploy](#5-build--deploy)
+
+---
+
+## 1. Project Description
+
+Independent food businesses get invoices from many distributors every week. Prices creep up a line at a time, or packs
+shrink at the same price (a 5 kg butter block becomes 4.5 kg). **CreepGuard** turns those invoices into a per-vendor,
+per-item price history. It flags increases above a threshold (default **3%**) and pack shrinkage, and shows what each
+change does to the **food-cost % of every dish**.
+
+This repository is the **single-page web application** that owners, chefs and bookkeepers use to:
+
+- sign in with an **email + 6-digit code** (no passwords);
+- **upload invoices** (CSV / XLSX / PDF in the MVP, phone photos later) and **review** the extracted lines;
+- **map** supplier items to canonical ingredients once (e.g. *"Unt 82% bloc 5kg"* → *Butter 82%, kg*);
+- browse and filter the **full item history** and **price trends**;
+- maintain **recipes** and watch **food-cost %** update automatically;
+- manage **alert settings**, profile and (after the MVP) **billing** through Paddle.
+
+Design principles:
+
+- **Desktop/tablet first, fully responsive.** Mapping and recipe work happens on a laptop. Checking an alert or uploading a photo happens on a phone. There is no native mobile app.
+- **Trust over automation.** Anything the parser is unsure about is highlighted for review before it affects prices or alerts.
+- **Languages:** **English only in the MVP.** Every string still goes through `vue-i18n` (`t('…')`), so adding Romanian and Russian in Step 9 means adding locale files plus a language switcher, not refactoring.
+- **No secrets in the browser.** The session lives in an HttpOnly cookie set by the API. The SPA never reads or stores a token.
+
+---
+
+## 2. How It Works
+
+### 2.1 Runtime model
+
+```
+Browser ──► https://dXXXXXXXXXXXXX.cloudfront.net  (CloudFront; Step 7: https://creepguard.gemheap.com)
+              ├── /*        → S3 bucket with this app's dist/ (index.html + hashed assets)
+              └── /api/*    → API Gateway → Go Lambdas (creep-guard-be)
+Browser ──► S3 uploads bucket                       (direct file upload via presigned POST)
+```
+
+- **Same origin.** The SPA and the API are served from the same domain, so API calls are plain relative requests to `/api/...` with `credentials: 'include'`. No CORS, and no token handling in JS.
+- **Session.** The API sets a host-only `__Host-cg_session` cookie (HttpOnly, Secure, SameSite=Strict). On start-up the app calls `GET /api/me`: a `200` means the user is logged in, a `401` sends them to `/login`. Any `401` later also redirects to `/login?redirect=<current>`.
+- **Uploads.** `POST /api/invoices/upload` returns a presigned POST. The browser posts the file straight to S3, then polls `GET /api/invoices/{id}` every 2 s (for up to ~60 s) until the status leaves `PROCESSING`.
+- **Invoice statuses** shown everywhere as badges: `UPLOADED` · `PROCESSING` · `EXTRACTED` · `NEEDS_REVIEW` · `CONFIRMED` · `FAILED`.
+- **Line flags:** `PRICE_UP` 🔺, `PRICE_DOWN` 🔽, `PACK_SHRINK` 📦, shown as coloured badges with the % delta.
+
+### 2.2 Typical user journey
+
+1. **Log in** with an email and code. A first-time user goes through a 30-second onboarding (business name, currency, alert threshold).
+2. **Upload** last month's and this week's invoices.
+3. **Review** any invoice marked *Needs review*: fix misread cells and confirm.
+4. **Map** new supplier items in the *Unmapped items* inbox (once per item, reused forever).
+5. **Add recipes** for the top dishes.
+6. From then on: upload invoices as they arrive, and get an **email** whenever a supplier raises a price or shrinks a pack, showing which dishes are affected.
+
+### 2.3 Pages
+
+#### Public pages (no login)
+
+MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing and the full legal pages come with the custom domain in Step 7, because Paddle requires them.
+
+| Route | Page | Purpose |
+|-------|------|---------|
+| `/` *(Step 7)* | **Landing** | What the product does, the shrinkflation example, how it works in 3 steps, call to action. Also serves as the site Paddle reviews for approval. |
+| `/pricing` *(Step 7)* | **Pricing** | Free trial (**5 invoices**, no card) / Starter / Pro plans, monthly vs annual toggle, FAQ. "Try 5 invoices free" leads to `/login`. |
+| `/privacy` | **Privacy notice** | MVP: a short notice (what is stored, raw files deleted after confirmation, how to delete your account), linked from the login page. Expanded into the full Privacy Policy in Step 7. |
+| `/terms`, `/refund` *(Step 7)* | **Legal** | Terms of Service and Refund Policy. Required by Paddle. |
+| `/login` | **Login** | Step 1: enter your email (`POST /api/auth/request-code`). Step 2: enter the 6-digit code (`POST /api/auth/verify-code`). Includes "resend code" with a cooldown timer and shows a clear error after too many attempts. The same screen handles both sign-up and sign-in. |
+| `/:pathMatch(.*)*` | **Not Found** | 404 page with a link back to the dashboard. |
+
+#### Application pages (login required)
+
+| Route | Page | Purpose |
+|-------|------|---------|
+| `/onboarding` | **Onboarding** | Shown once after the first login, or while the business name is empty. Asks for business name, default currency (MDL/EUR/USD/RON) and alert threshold % (language selection arrives in Step 9). Can be skipped; a banner then reminds the user. |
+| `/dashboard` | **Dashboard** | Home screen with **recent alerts** (latest flagged invoices), **biggest movers this month** (ingredients with the largest % change), **dishes with the worst food-cost %**, counters (invoices this month, unmapped items, invoices needing review) and a quick **Upload** button. |
+| `/invoices` | **Invoices** | All uploaded invoices, newest first. Filters: date range, vendor, status. Columns: date, vendor, invoice number, net total, status badge, number of flagged lines. Row actions: open, delete. |
+| `/invoices/upload` | **Upload** | Drag-and-drop or file picker accepting **`.csv`, `.xlsx`, `.pdf` only** in the MVP (photos and camera capture on mobile in Step 8). Checks file type and the 10 MB size limit before upload, explains that scanned (image-only) PDFs aren't supported yet, shows progress and status, and rejects duplicates with a link to the existing invoice. If a CSV/XLSX comes from a vendor with no saved column layout, it opens the **column-mapping dialog** (which column is description, quantity, unit, price, VAT). |
+| `/invoices/:id` | **Invoice review / detail** | Header (vendor, number, date, totals, status) and an **editable line table**. Cells that fail validation (`qty × price ≠ total`, totals mismatch) are highlighted, and unmapped lines link to the mapping dialog. **Confirm** sends `POST /api/invoices/{id}/confirm`. After confirmation it shows each line's **Δ vs previous purchase** and **Δ vs previous month**, the flags, and the affected recipes. |
+| `/items` | **Item History** | The longitudinal price database: every confirmed invoice line across all invoices. Filters: **date range** (with presets: this month, last month, last 90 days), vendor, ingredient, *flagged only*. Shows normalized unit price (e.g. MDL/kg), Δ badges and pack changes. Cursor-paginated, with CSV export. |
+| `/items/unmapped` | **Unmapped items** | Inbox of supplier items not yet linked to an ingredient. The mapping dialog suggests matching ingredients, lets the user create a new one, and asks for the pack size (e.g. `5 kg`, `10 × 1 L`). Saving a mapping back-fills that item's history. |
+| `/ingredients` | **Ingredients** | Canonical ingredient list (name, unit, latest unit cost, change vs last month, number of supplier items mapped). Create, rename, merge, delete. |
+| `/ingredients/:id` | **Ingredient detail** | **Price trend chart** (one line per vendor) for a selectable date range, purchase history table, mapped supplier items, and the recipes that use this ingredient. |
+| `/recipes` | **Recipes** | Dishes with menu price, portion cost and **food-cost %** colour bands: green < 30%, amber 30–35%, red > 35% (configurable in Settings). Sortable by food-cost %. |
+| `/recipes/new`, `/recipes/:id` | **Recipe editor** | Dish name, menu price (gross) and VAT rate, then ingredient rows (ingredient, quantity per portion, unit, yield %). Shows a **live cost breakdown** per row, the total portion cost and the food-cost %, plus a small history of how this dish's food cost changed over time. |
+| `/alerts` | **Alerts** | Log of every price-creep alert (date, vendor, invoice, flagged items, affected dishes, whether the email was sent), filterable by date range and vendor. |
+| `/settings` | **Settings / Profile** | Business name, alert recipient email, currency, language, **alert threshold %**, *email alerts on/off*, *detect pack shrinkage on/off*, food-cost colour-band limits. Account section: email (read-only), **export data** (CSV), **delete account**, log out. |
+| `/billing` *(Step 10)* | **Billing** | Current plan and status, free-trial usage ("3 of 5 free invoices used") or the monthly quota bar, upgrade (Paddle overlay checkout), and a "Manage subscription" button that opens the Paddle customer portal (update card, cancel, download receipts). Also shows banners when the free invoices are used up, payment is past due, or the quota is reached. |
+
+#### Shared layout
+
+- **Top navbar:** logo, main navigation (Dashboard · Invoices · Items · Ingredients · Recipes · Alerts), an **Upload** button, a user menu (Settings, Log out; Billing from Step 10), and a language switcher from Step 9. On phones it collapses into an offcanvas menu.
+- **Global banners:** onboarding incomplete (MVP). From Step 10 also: free invoices nearly or fully used, payment past due, quota nearly reached.
+- **Toasts** for success and error feedback. **Confirmation modals** for destructive actions.
+
+### 2.4 Route guards
+
+| Guard | Rule |
+|-------|------|
+| `requiresAuth` | If there is no loaded user, call `GET /api/me`. On `401`, redirect to `/login?redirect=…`. |
+| `guestOnly` | `/login` redirects a logged-in user to `/dashboard`. |
+| `onboarding` | A user with no business name is sent to `/onboarding` once per session. |
+| `entitlement` *(Step 10)* | Upload is blocked (with an upgrade prompt) once the 5 free invoices are used and there is no active subscription, or when the subscription is `canceled` or `paused`. |
+
+---
+
+## 3. UI Technical Stack
+
+| Concern | Choice | Notes |
+|---------|--------|-------|
+| Framework | **Vue 3** (Composition API, `<script setup>`) | |
+| Language | **TypeScript** (strict) | DTOs mirror the Go structs in `creep-guard-be` |
+| Build tool | **Vite** | Dev server with an `/api` proxy, hashed and code-split production bundles |
+| UI kit | **Bootstrap 5.3** + **bootstrap-vue-next** + **Bootstrap Icons** | Tables, forms, modals, offcanvas, toasts; colour modes (light/dark) |
+| State | **Pinia** | `auth`, `tenant`, `invoices`, `catalog` (vendors, SKUs, ingredients), `recipes`, `ui` |
+| Routing | **Vue Router 4** | HTML5 history mode, lazy-loaded routes, guards |
+| i18n | **vue-i18n** (Composition mode) | MVP: `en` only (all strings through `t()`); `ro`, `ru` + locale-aware formatting in Step 9 |
+| Charts | **Chart.js** + **vue-chartjs** | Price trends, food-cost history |
+| HTTP | Thin typed `fetch` wrapper | `credentials: 'include'`, JSON errors mapped to toasts, global 401 handling |
+| Dates | Native `Intl` + `date-fns` | Date-range presets, ISO dates for the API |
+| Money | Decimal strings from the API, formatted with `Intl.NumberFormat` | No float math on prices in the UI |
+| Payments *(Step 10)* | **Paddle.js v2** (overlay checkout) | Loaded lazily, only on the Billing and Pricing pages |
+| Testing | **Vitest** + **@vue/test-utils** | Unit tests for composables, formatters and stores |
+| Quality | **vue-tsc**, **ESLint** (flat config, `eslint-plugin-vue`, `typescript-eslint`), **Prettier** | `npm run lint`, `npm run typecheck` |
+| Hosting | **S3 (private) + CloudFront (OAC)** | Provisioned by `creep-guard-be` Terraform; this repo only builds and syncs |
+| Runtime | Node.js LTS (build only) | No server-side rendering |
+
+---
+
+## 4. Project Structure
+
+```
+creep-guard-ui/
+├── index.html
+├── package.json
+├── vite.config.ts                 # @ alias, /api proxy → http://localhost:8080
+├── tsconfig.json · tsconfig.node.json
+├── eslint.config.js · .prettierrc
+├── env.d.ts                       # typed import.meta.env
+├── .env.example                   # template; copy to .env.local / .env.production.local
+├── Makefile                       # build / deploy helpers (see §5)
+├── public/
+│   ├── favicon.svg
+│   └── robots.txt
+├── tests/
+│   └── unit/                      # Vitest specs
+└── src/
+    ├── main.ts                    # app bootstrap: Pinia, Router, i18n, Bootstrap
+    ├── App.vue                    # layout switch (public vs app shell), global toasts
+    ├── router/
+    │   ├── index.ts               # route table (lazy imports)
+    │   └── guards.ts              # requiresAuth, guestOnly, onboarding, entitlement
+    ├── api/
+    │   ├── client.ts              # fetch wrapper: base '/api', credentials, error mapping, 401 handler
+    │   ├── auth.ts                # requestCode, verifyCode, logout, me
+    │   ├── invoices.ts            # upload (presign + S3 POST), list, get, editLine, confirm, delete
+    │   ├── items.ts               # item history, export
+    │   ├── catalog.ts             # vendors, csv profiles, skus, ingredients
+    │   ├── recipes.ts
+    │   ├── alerts.ts · dashboard.ts · settings.ts
+    │   └── billing.ts             # (Step 10)
+    ├── types/                     # DTOs mirroring creep-guard-be (Invoice, Line, Sku, Ingredient, Recipe, Alert, Tenant…)
+    ├── stores/                    # Pinia: auth, tenant, invoices, catalog, recipes, ui
+    ├── composables/
+    │   ├── useInvoicePolling.ts   # poll invoice status after upload
+    │   ├── useDateRange.ts        # presets + query-string sync
+    │   ├── useMoney.ts            # locale-aware currency / unit-price formatting
+    │   ├── usePagination.ts       # cursor pagination
+    │   └── usePaddle.ts           # lazy Paddle.js loader (Step 10)
+    ├── layouts/
+    │   ├── PublicLayout.vue       # landing, pricing, legal, login
+    │   └── AppLayout.vue          # navbar, banners, content area
+    ├── views/
+    │   ├── public/                # MVP: PrivacyView, NotFoundView · Step 7: LandingView, PricingView, TermsView, RefundView
+    │   ├── auth/                  # LoginView, OnboardingView
+    │   ├── DashboardView.vue
+    │   ├── invoices/              # InvoicesListView, InvoiceUploadView, InvoiceDetailView
+    │   ├── items/                 # ItemHistoryView, UnmappedItemsView
+    │   ├── ingredients/           # IngredientsListView, IngredientDetailView
+    │   ├── recipes/               # RecipesListView, RecipeEditorView
+    │   ├── AlertsView.vue
+    │   ├── SettingsView.vue
+    │   └── BillingView.vue        # (Step 10)
+    ├── components/
+    │   ├── common/                # StatusBadge, DeltaBadge, FlagBadge, DateRangePicker, ConfirmModal, EmptyState, LanguageSwitcher (Step 9)
+    │   ├── invoices/              # FileDropzone, LineReviewTable, CsvColumnMappingModal
+    │   ├── catalog/               # SkuMappingModal, IngredientSelect, PackSizeInput
+    │   ├── recipes/               # RecipeIngredientRow, CostBreakdown, FoodCostBadge
+    │   ├── charts/                # PriceTrendChart, FoodCostHistoryChart
+    │   └── billing/               # PlanCard, QuotaBar (Step 10)
+    ├── i18n/
+    │   ├── index.ts
+    │   └── locales/               # en.json (MVP) · ro.json, ru.json (Step 9)
+    ├── assets/
+    │   └── styles/                # main.scss (Bootstrap variable overrides + app styles)
+    └── utils/                     # formatters, validators, file-type checks
+```
+
+Conventions:
+
+- **One API module per backend resource.** Views never call `fetch` directly.
+- **Types first.** Every API response has a TypeScript type in `src/types/`. When a backend DTO changes, update its type in the same PR.
+- **Views are thin.** Business formatting lives in composables and utils, and data caching in Pinia stores.
+- **No hard-coded strings.** Every user-visible text goes through `t('…')`.
+
+---
+
+## 5. Build & Deploy
+
+### 5.1 Prerequisites
+
+- Node.js **LTS** and npm.
+- AWS CLI v2 with a named profile (e.g. `AWS_PROFILE=creep-guard`) that can write to the web bucket and create CloudFront invalidations.
+- `creep-guard-be` infrastructure already applied. Its Terraform outputs give you the bucket name and distribution ID:
+
+```bash
+cd ../creep-guard-be/terraform
+terraform output -raw web_bucket        # e.g. creep-guard-web-prod
+terraform output -raw distribution_id   # e.g. E1ABCDEF2GHIJK
+```
+
+### 5.2 Environment variables
+
+Vite embeds `VITE_*` variables **into the public bundle at build time**. Put only public values here, never secrets.
+
+| Variable | Example | Purpose |
+|----------|---------|---------|
+| `VITE_API_BASE` | `/api` | API prefix (same origin; leave as is) |
+| `VITE_APP_URL` *(optional)* | `https://creepguard.gemheap.com` (Step 7) | Canonical URL. In the MVP leave it unset: the app uses `window.location.origin`, since the CloudFront URL is only known after `terraform apply`. |
+| `VITE_DEFAULT_LOCALE` | `en` | Fallback language (the only one in the MVP) |
+| `VITE_PADDLE_ENVIRONMENT` *(Step 10)* | `sandbox` / `production` | Paddle.js environment |
+| `VITE_PADDLE_CLIENT_TOKEN` *(Step 10)* | `test_…` / `live_…` | Paddle **client-side** token (public by design) |
+| `VITE_PADDLE_PRICE_STARTER_MONTHLY` … *(Step 10)* | `pri_…` | Paddle price IDs per plan and interval |
+
+Files:
+
+- `.env.example`: committed template.
+- `.env.local`: local development (git-ignored).
+- `.env.development.local` and `.env.production.local`: per-mode overrides (git-ignored).
+
+### 5.3 Local development
+
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev            # http://localhost:5173
+```
+
+`vite.config.ts` proxies `/api` to the locally running backend (`go run ./cmd/api` in `creep-guard-be`, port 8080). This keeps the same single-origin cookie model as production:
+
+```ts
+server: {
+  proxy: { '/api': { target: 'http://localhost:8080', changeOrigin: true } }
+}
+```
+
+To point at the deployed **dev** backend instead, set the proxy target to the dev CloudFront URL (`terraform output -raw app_url` in `creep-guard-be`, e.g. `https://dXXXXXXXXXXXXX.cloudfront.net`). Note that the `__Host-` cookie needs HTTPS, so for that setup run Vite with `server.https` (e.g. `@vitejs/plugin-basic-ssl`).
+
+### 5.4 Scripts
+
+| Command | What it does |
+|---------|--------------|
+| `npm run dev` | Vite dev server with HMR |
+| `npm run typecheck` | `vue-tsc --noEmit` |
+| `npm run lint` | ESLint + Prettier check |
+| `npm run test` | Vitest unit tests |
+| `npm run build` | `vue-tsc --noEmit && vite build` → `dist/` |
+| `npm run preview` | Serve `dist/` locally to smoke-test the production build |
+
+### 5.5 Build output
+
+`npm run build` produces static files only:
+
+```
+dist/
+├── index.html                   # entry point (references hashed assets)
+├── favicon.svg · robots.txt
+└── assets/
+    ├── index-<hash>.js          # app + vendor chunks (code-split per route)
+    ├── <View>-<hash>.js
+    └── index-<hash>.css         # Bootstrap + app styles, minified
+```
+
+Hashed file names allow **immutable long-term caching**. Only `index.html` must never be cached.
+
+### 5.6 Deploy to S3 + CloudFront
+
+```bash
+export AWS_PROFILE=creep-guard
+BUCKET=creep-guard-web-prod          # terraform output -raw web_bucket
+DIST_ID=E1ABCDEF2GHIJK               # terraform output -raw distribution_id
+
+npm ci
+npm run build
+
+# 1. Hashed assets: cache for a year
+aws s3 sync dist/ "s3://$BUCKET/" --delete \
+  --exclude "index.html" \
+  --cache-control "public,max-age=31536000,immutable"
+
+# 2. Entry point: always revalidate
+aws s3 cp dist/index.html "s3://$BUCKET/index.html" \
+  --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+
+# 3. Invalidate only the entry point
+aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/index.html"
+```
+
+The same steps as a `Makefile` target (pass the environment's distribution ID explicitly):
+
+```makefile
+ENV     ?= prod
+BUCKET  ?= creep-guard-web-$(ENV)
+DIST_ID ?=
+
+deploy: ## Build and deploy to S3 + CloudFront: make deploy ENV=prod DIST_ID=E1ABC...
+	@test -n "$(DIST_ID)" || (echo "DIST_ID is required" && exit 1)
+	npm ci && npm run build
+	aws s3 sync dist/ s3://$(BUCKET)/ --delete --exclude index.html --cache-control "public,max-age=31536000,immutable"
+	aws s3 cp dist/index.html s3://$(BUCKET)/index.html --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+	aws cloudfront create-invalidation --distribution-id $(DIST_ID) --paths "/index.html"
+```
+
+Usage: `make deploy ENV=dev DIST_ID=…` deploys the dev environment and `make deploy ENV=prod DIST_ID=…` deploys prod. In the MVP each is reached at its own `https://<id>.cloudfront.net` URL (`terraform output -raw app_url`), and from Step 7 at `creepguard-dev.gemheap.com` / `creepguard.gemheap.com`. The deploy process is the same either way.
+
+Notes:
+
+- **Order matters:** upload the assets first, then `index.html`, so a user never loads an `index.html` that points at chunks not uploaded yet.
+- **SPA deep links** (`/invoices/123` on reload) are handled by a CloudFront Function in `creep-guard-be` that rewrites extension-less paths to `/index.html`. Don't add S3 website hosting or CloudFront custom error pages, because they would also mask real API 404s.
+- **Security headers** (CSP, HSTS, X-Frame-Options) come from a CloudFront response-headers policy defined in `creep-guard-be`. If you add a new third-party script (e.g. Paddle.js), update the CSP there as well.
+- **Rollback:** check out the previous tag, then build and deploy again. Users with an open tab can hit missing chunks after a `--delete` sync, so the app reloads itself when a lazy chunk fails to load (`router.onError` → `location.reload()`).
+
+### 5.7 CI/CD (after the MVP)
+
+A GitHub Actions workflow runs `typecheck → lint → test → build` on pull requests. On a push to `main` it also runs **deploy**, using an AWS **OIDC** role restricted to `s3:PutObject/DeleteObject/ListBucket` on the web bucket and `cloudfront:CreateInvalidation` on the distribution. No long-lived AWS keys are stored in GitHub.
