@@ -127,12 +127,12 @@ MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing a
 | Language | **TypeScript** (strict) | DTOs mirror the Go structs in `creep-guard-be` |
 | Build tool | **Vite** | Dev server with an `/api` proxy, hashed and code-split production bundles |
 | UI kit | **Bootstrap 5.3** + **bootstrap-vue-next** + **Bootstrap Icons** | Tables, forms, modals, offcanvas, toasts; colour modes (light/dark) |
-| State | **Pinia** | `auth`, `tenant`, `invoices`, `catalog` (vendors, SKUs, ingredients), `recipes`, `ui` |
-| Routing | **Vue Router 4** | HTML5 history mode, lazy-loaded routes, guards |
+| State | **Pinia** | `auth` (Step 1); `invoices`, `catalog` (vendors, SKUs, ingredients), `recipes`, `ui` added with their pages |
+| Routing | **Vue Router 5** | HTML5 history mode, lazy-loaded routes, guards |
 | i18n | **vue-i18n** (Composition mode) | MVP: `en` only (all strings through `t()`); `ro`, `ru` + locale-aware formatting in Step 9 |
-| Charts | **Chart.js** + **vue-chartjs** | Price trends, food-cost history |
+| Charts | **Chart.js** + **vue-chartjs** (added in Step 4) | Price trends, food-cost history |
 | HTTP | Thin typed `fetch` wrapper | `credentials: 'include'`, JSON errors mapped to toasts, global 401 handling |
-| Dates | Native `Intl` + `date-fns` | Date-range presets, ISO dates for the API |
+| Dates | Native `Intl` (+ `date-fns` if needed in Step 4) | Date-range presets, ISO dates for the API |
 | Money | Decimal strings from the API, formatted with `Intl.NumberFormat` | No float math on prices in the UI |
 | Payments *(Step 10)* | **Paddle.js v2** (overlay checkout) | Loaded lazily, only on the Billing and Pricing pages |
 | Testing | **Vitest** + **@vue/test-utils** | Unit tests for composables, formatters and stores |
@@ -148,9 +148,10 @@ MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing a
 creep-guard-ui/
 ├── index.html
 ├── package.json
-├── vite.config.ts                 # @ alias, /api proxy → http://localhost:8080
-├── tsconfig.json · tsconfig.node.json
-├── eslint.config.js · .prettierrc
+├── vite.config.ts                 # @ alias, /api proxy → API_PROXY_TARGET, mock mode, Vitest config
+├── mock/api.ts                    # dev-only API stub (npm run dev:mock), never bundled
+├── tsconfig.json                  # references tsconfig.app.json (src, tests) + tsconfig.node.json (vite config, mock)
+├── eslint.config.js · .prettierrc.json · .prettierignore
 ├── env.d.ts                       # typed import.meta.env
 ├── .env.example                   # template; copy to .env.local / .env.production.local
 ├── Makefile                       # build / deploy helpers (see §5)
@@ -161,10 +162,11 @@ creep-guard-ui/
 │   └── unit/                      # Vitest specs
 └── src/
     ├── main.ts                    # app bootstrap: Pinia, Router, i18n, Bootstrap
-    ├── App.vue                    # layout switch (public vs app shell), global toasts
+    ├── App.vue                    # <BApp> root (toast/modal orchestrators) + <RouterView>
     ├── router/
-    │   ├── index.ts               # route table (lazy imports)
-    │   └── guards.ts              # requiresAuth, guestOnly, onboarding, entitlement
+    │   ├── index.ts               # router instance, page titles, stale-chunk reload
+    │   ├── routes.ts              # route table: AppLayout / PublicLayout children, meta (titleKey, plannedStep)
+    │   └── guards.ts              # Step 2: requiresAuth, guestOnly, onboarding; Step 10: entitlement
     ├── api/
     │   ├── client.ts              # fetch wrapper: base '/api', credentials, error mapping, 401 handler
     │   ├── auth.ts                # requestCode, verifyCode, logout, me
@@ -207,7 +209,7 @@ creep-guard-ui/
     │   ├── index.ts
     │   └── locales/               # en.json (MVP) · ro.json, ru.json (Step 9)
     ├── assets/
-    │   └── styles/                # main.scss (Bootstrap variable overrides + app styles)
+    │   └── styles/                # main.css (brand colours via Bootstrap CSS variables + app styles)
     └── utils/                     # formatters, validators, file-type checks
 ```
 
@@ -241,6 +243,7 @@ Vite embeds `VITE_*` variables **into the public bundle at build time**. Put onl
 | Variable | Example | Purpose |
 |----------|---------|---------|
 | `VITE_API_BASE` | `/api` | API prefix (same origin; leave as is) |
+| `API_PROXY_TARGET` *(dev server only)* | `http://localhost:8080` | Where `npm run dev` proxies `/api`. Not exposed to the browser (no `VITE_` prefix). |
 | `VITE_APP_URL` *(optional)* | `https://creepguard.gemheap.com` (Step 7) | Canonical URL. In the MVP leave it unset: the app uses `window.location.origin`, since the CloudFront URL is only known after `terraform apply`. |
 | `VITE_DEFAULT_LOCALE` | `en` | Fallback language (the only one in the MVP) |
 | `VITE_PADDLE_ENVIRONMENT` *(Step 10)* | `sandbox` / `production` | Paddle.js environment |
@@ -258,28 +261,28 @@ Files:
 ```bash
 npm ci
 cp .env.example .env.local
-npm run dev            # http://localhost:5173
+npm run dev            # http://localhost:5173, /api → API_PROXY_TARGET (default http://localhost:8080)
+npm run dev:mock       # http://localhost:5173, /api served by mock/api.ts (no backend needed)
 ```
 
-`vite.config.ts` proxies `/api` to the locally running backend (`go run ./cmd/api` in `creep-guard-be`, port 8080). This keeps the same single-origin cookie model as production:
+**Mock mode** (`--mode mock`) mounts a Vite dev-server middleware at `/api` that returns canned responses (`GET /me`, `POST /auth/logout`). Unknown routes return `501 not_implemented` in the standard error format. Add routes to `mock/api.ts` as backend endpoints are specified. The mock exists only in the dev server and is never part of `dist/`.
 
-```ts
-server: {
-  proxy: { '/api': { target: 'http://localhost:8080', changeOrigin: true } }
-}
-```
+Until the backend's `api` Lambda exists (Step 2), use `npm run dev:mock`. With plain `npm run dev` the dashboard shows "API not reachable".
 
-To point at the deployed **dev** backend instead, set the proxy target to the dev CloudFront URL (`terraform output -raw app_url` in `creep-guard-be`, e.g. `https://dXXXXXXXXXXXXX.cloudfront.net`). Note that the `__Host-` cookie needs HTTPS, so for that setup run Vite with `server.https` (e.g. `@vitejs/plugin-basic-ssl`).
+`vite.config.ts` proxies `/api` to `API_PROXY_TARGET` (from `.env.local`, default the local backend `go run ./cmd/api` on port 8080). This keeps the same single-origin cookie model as production. `API_PROXY_TARGET` has no `VITE_` prefix, so it is never exposed to the browser.
+
+To point at the deployed **dev** backend instead, set `API_PROXY_TARGET` to the dev CloudFront URL (`terraform output -raw app_url` in `creep-guard-be`, e.g. `https://dXXXXXXXXXXXXX.cloudfront.net`). Note that the `__Host-` cookie needs HTTPS, so for that setup run Vite with `server.https` (e.g. `@vitejs/plugin-basic-ssl`).
 
 ### 5.4 Scripts
 
 | Command | What it does |
 |---------|--------------|
-| `npm run dev` | Vite dev server with HMR |
-| `npm run typecheck` | `vue-tsc --noEmit` |
-| `npm run lint` | ESLint + Prettier check |
-| `npm run test` | Vitest unit tests |
-| `npm run build` | `vue-tsc --noEmit && vite build` → `dist/` |
+| `npm run dev` | Vite dev server with HMR, `/api` proxied to the backend |
+| `npm run dev:mock` | Vite dev server with the mock API |
+| `npm run typecheck` | `vue-tsc --noEmit` for the app and node configs |
+| `npm run lint` / `lint:fix` | ESLint + Prettier check / fix |
+| `npm run test` / `test:watch` | Vitest unit + component tests (jsdom) |
+| `npm run build` | `typecheck` + `vite build` → `dist/` |
 | `npm run preview` | Serve `dist/` locally to smoke-test the production build |
 
 ### 5.5 Build output

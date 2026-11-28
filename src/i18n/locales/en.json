@@ -1,0 +1,68 @@
+{
+  "app": {
+    "name": "CreepGuard",
+    "tagline": "Supplier price-creep & food-cost guard"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "invoices": "Invoices",
+    "items": "Items",
+    "ingredients": "Ingredients",
+    "recipes": "Recipes",
+    "alerts": "Alerts",
+    "upload": "Upload",
+    "settings": "Settings",
+    "logout": "Log out",
+    "toggle": "Toggle navigation",
+    "account": "Account"
+  },
+  "pages": {
+    "login": "Log in",
+    "privacy": "Privacy notice",
+    "onboarding": "Welcome",
+    "dashboard": "Dashboard",
+    "invoices": "Invoices",
+    "invoiceUpload": "Upload invoice",
+    "invoiceDetail": "Invoice",
+    "items": "Item history",
+    "unmappedItems": "Unmapped items",
+    "ingredients": "Ingredients",
+    "ingredientDetail": "Ingredient",
+    "recipes": "Recipes",
+    "recipeNew": "New recipe",
+    "recipeEdit": "Edit recipe",
+    "alerts": "Alerts",
+    "settings": "Settings",
+    "notFound": "Page not found"
+  },
+  "placeholder": {
+    "plannedStep": "Planned for Step {step}",
+    "description": "This page is part of the MVP plan and will be implemented in Step {step}.",
+    "backToDashboard": "Back to dashboard"
+  },
+  "dashboard": {
+    "welcome": "Welcome, {name}",
+    "welcomeAnonymous": "Welcome",
+    "shellNotice": "This is the Step 1 application shell. Pages light up as their implementation steps are completed.",
+    "apiStatus": "API",
+    "apiOk": "Connected",
+    "apiUnreachable": "API not reachable: {message}",
+    "apiHint": "Start the backend (go run ./cmd/api) or run the UI with the mock API: npm run dev:mock",
+    "notLoggedIn": "Not logged in (login arrives in Step 2).",
+    "freeInvoices": "Free invoices used",
+    "nextSteps": "Coming next",
+    "cards": {
+      "upload": "Upload CSV, XLSX or text-PDF invoices and review the extracted lines.",
+      "items": "Browse every purchased item over time and spot price changes.",
+      "recipes": "Track food-cost % per dish as ingredient prices move."
+    }
+  },
+  "notFound": {
+    "message": "The page you are looking for does not exist.",
+    "home": "Go to dashboard"
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Retry"
+  }
+}

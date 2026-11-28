@@ -1,0 +1,79 @@
+import type { RouteRecordRaw } from 'vue-router'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** i18n key of the page title (under "pages.*"). */
+    titleKey?: string
+    /** Implementation step from the creep-guard-be README plan; shown by the placeholder page. */
+    plannedStep?: number
+    /** Requires a logged-in user (enforced from Step 2). */
+    requiresAuth?: boolean
+  }
+}
+
+const AppLayout = () => import('@/layouts/AppLayout.vue')
+const PublicLayout = () => import('@/layouts/PublicLayout.vue')
+const Placeholder = () => import('@/views/PlaceholderView.vue')
+
+/** A page that is not built yet: renders PlaceholderView with its planned step. */
+function planned(path: string, name: string, titleKey: string, step: number): RouteRecordRaw {
+  return {
+    path,
+    name,
+    component: Placeholder,
+    meta: { titleKey, plannedStep: step, requiresAuth: true },
+  }
+}
+
+export const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    component: AppLayout,
+    children: [
+      { path: '', redirect: { name: 'dashboard' } },
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: () => import('@/views/DashboardView.vue'),
+        meta: { titleKey: 'pages.dashboard', requiresAuth: true },
+      },
+      planned('onboarding', 'onboarding', 'pages.onboarding', 2),
+      planned('settings', 'settings', 'pages.settings', 2),
+      planned('invoices', 'invoices', 'pages.invoices', 3),
+      planned('invoices/upload', 'invoice-upload', 'pages.invoiceUpload', 3),
+      planned('invoices/:id', 'invoice-detail', 'pages.invoiceDetail', 3),
+      planned('items', 'items', 'pages.items', 4),
+      planned('items/unmapped', 'unmapped-items', 'pages.unmappedItems', 4),
+      planned('ingredients', 'ingredients', 'pages.ingredients', 4),
+      planned('ingredients/:id', 'ingredient-detail', 'pages.ingredientDetail', 4),
+      planned('recipes', 'recipes', 'pages.recipes', 5),
+      planned('recipes/new', 'recipe-new', 'pages.recipeNew', 5),
+      planned('recipes/:id', 'recipe-edit', 'pages.recipeEdit', 5),
+      planned('alerts', 'alerts', 'pages.alerts', 5),
+    ],
+  },
+  {
+    path: '/',
+    component: PublicLayout,
+    children: [
+      {
+        path: 'login',
+        name: 'login',
+        component: Placeholder,
+        meta: { titleKey: 'pages.login', plannedStep: 2 },
+      },
+      {
+        path: 'privacy',
+        name: 'privacy',
+        component: Placeholder,
+        meta: { titleKey: 'pages.privacy', plannedStep: 6 },
+      },
+      {
+        path: ':pathMatch(.*)*',
+        name: 'not-found',
+        component: () => import('@/views/public/NotFoundView.vue'),
+        meta: { titleKey: 'pages.notFound' },
+      },
+    ],
+  },
+]

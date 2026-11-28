@@ -1,0 +1,3 @@
+# MVP: the app is private (pilot users only). Public pages arrive with the custom domain in Step 7.
+User-agent: *
+Disallow: /
