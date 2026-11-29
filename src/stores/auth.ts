@@ -1,40 +1,82 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import * as authApi from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { getMe } from '@/api/me'
+import { getMe, updateMe } from '@/api/me'
+import type { MeResponse, SettingsPatch, VerifyCodeResponse } from '@/types/api'
 import type { Tenant, User } from '@/types/domain'
 
-// Session state. The session itself is an HttpOnly cookie; this store only caches
-// what GET /api/me returns. Login / logout actions are added in Step 2.
+// Session state. The session itself is an HttpOnly cookie set by the API; this store only
+// caches what the API returns about the logged-in user and tenant.
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const tenant = ref<Tenant | null>(null)
   const loaded = ref(false)
+  /** Set when GET /api/me failed for a reason other than "not logged in" (e.g. API unreachable). */
   const error = ref<ApiError | null>(null)
 
   const isAuthenticated = computed(() => user.value !== null)
+  const needsOnboarding = computed(() => tenant.value !== null && !tenant.value.business_name)
 
-  async function fetchMe(): Promise<void> {
+  function setSession(me: MeResponse): void {
+    user.value = me.user
+    tenant.value = me.tenant
+    loaded.value = true
     error.value = null
-    try {
-      const me = await getMe()
-      user.value = me.user
-      tenant.value = me.tenant
-    } catch (err) {
-      user.value = null
-      tenant.value = null
-      if (err instanceof ApiError && !err.isUnauthorized) error.value = err
-      else if (!(err instanceof ApiError)) throw err
-    } finally {
-      loaded.value = true
-    }
   }
 
   function clear(): void {
     user.value = null
     tenant.value = null
-    loaded.value = false
+    loaded.value = true
   }
 
-  return { user, tenant, loaded, error, isAuthenticated, fetchMe, clear }
+  async function fetchMe(): Promise<void> {
+    error.value = null
+    try {
+      setSession(await getMe())
+    } catch (err) {
+      clear()
+      if (!(err instanceof ApiError)) throw err
+      if (!err.isUnauthorized) error.value = err
+    }
+  }
+
+  function requestCode(email: string) {
+    return authApi.requestCode(email)
+  }
+
+  async function verifyCode(email: string, code: string): Promise<VerifyCodeResponse> {
+    const res = await authApi.verifyCode(email, code)
+    setSession(res)
+    return res
+  }
+
+  async function logout(): Promise<void> {
+    try {
+      await authApi.logout()
+    } finally {
+      clear()
+    }
+  }
+
+  async function updateSettings(patch: SettingsPatch): Promise<void> {
+    setSession(await updateMe(patch))
+  }
+
+  return {
+    user,
+    tenant,
+    loaded,
+    error,
+    isAuthenticated,
+    needsOnboarding,
+    setSession,
+    clear,
+    fetchMe,
+    requestCode,
+    verifyCode,
+    logout,
+    updateSettings,
+  }
 })

@@ -1,80 +1,89 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { createBootstrap } from 'bootstrap-vue-next'
-import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMemoryHistory, createRouter } from 'vue-router'
-import App from '@/App.vue'
-import i18n from '@/i18n'
-import { routes } from '@/router/routes'
-
-const me = {
-  user: { user_id: 'u1', email: 'owner@bistronord.md' },
-  tenant: {
-    business_name: 'Bistro Nord',
-    plan: 'trial',
-    trial_invoices_used: 2,
-    trial_invoice_limit: 5,
-  },
-}
-
-async function mountAt(path: string) {
-  const router = createRouter({ history: createMemoryHistory(), routes })
-  await router.push(path)
-  await router.isReady()
-  const wrapper = mount(App, {
-    global: { plugins: [createPinia(), router, i18n, createBootstrap()] },
-    attachTo: document.body,
-  })
-  await flushPromises()
-  await vi.dynamicImportSettled()
-  await flushPromises()
-  return wrapper
-}
+import { json, me, mountApp, settle, stubApi, unauthorized } from './helpers'
 
 describe('app shell', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    sessionStorage.clear()
     document.body.innerHTML = ''
   })
 
-  it('renders the dashboard with data from GET /api/me', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          new Response(JSON.stringify(me), { headers: { 'Content-Type': 'application/json' } }),
-        ),
-    )
+  it('renders the dashboard for a logged-in user', async () => {
+    stubApi({ 'GET /me': () => json(200, me()) })
 
-    const wrapper = await mountAt('/dashboard')
+    const { wrapper, router } = await mountApp('/dashboard')
 
+    expect(router.currentRoute.value.name).toBe('dashboard')
     expect(wrapper.text()).toContain('Welcome, Bistro Nord')
-    expect(wrapper.find('[data-test="api-ok"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('2 / 5')
+    expect(wrapper.find('[data-test="trial-usage"]').text()).toBe('2 / 5')
     expect(wrapper.text()).toContain('Invoices') // navbar
   })
 
-  it('shows an API error when the backend is unreachable', async () => {
+  it('redirects to login when not logged in, keeping the target page', async () => {
+    stubApi({ 'GET /me': unauthorized })
+
+    const { router } = await mountApp('/items/unmapped')
+
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.redirect).toBe('/items/unmapped')
+  })
+
+  it('shows a warning on the login page when the API is unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
-    const wrapper = await mountAt('/dashboard')
+    const { wrapper, router } = await mountApp('/dashboard')
 
-    expect(wrapper.find('[data-test="api-error"]').exists()).toBe(true)
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(wrapper.text()).toContain('not reachable')
+  })
+
+  it('sends users without a business name to onboarding once', async () => {
+    stubApi({
+      'GET /me': () => json(200, me('')),
+      'PUT /me': (body) => json(200, { ...me((body as { business_name: string }).business_name) }),
+    })
+
+    const { wrapper, router } = await mountApp('/recipes')
+    expect(router.currentRoute.value.name).toBe('onboarding')
+
+    await wrapper.find('[data-test="skip"]').trigger('click')
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/recipes')
+
+    await router.push('/dashboard')
+    await settle()
+    expect(router.currentRoute.value.name).toBe('dashboard') // skipped for this session
   })
 
   it('renders placeholder pages with their planned step', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+    stubApi({ 'GET /me': () => json(200, me()) })
 
-    const wrapper = await mountAt('/items/unmapped')
+    const { wrapper } = await mountApp('/items/unmapped')
 
     expect(wrapper.text()).toContain('Unmapped items')
     expect(wrapper.text()).toContain('Planned for Step 4')
   })
 
   it('renders 404 for unknown paths', async () => {
-    const wrapper = await mountAt('/does-not-exist')
+    const { wrapper } = await mountApp('/does-not-exist')
 
     expect(wrapper.text()).toContain('404')
+  })
+
+  it('logs out from the navbar', async () => {
+    const fetchMock = stubApi({
+      'GET /me': () => json(200, me()),
+      'POST /auth/logout': () => json(204),
+    })
+
+    const { wrapper, router } = await mountApp('/dashboard')
+    await wrapper.find('[data-test="logout"]').trigger('click')
+    await settle()
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/logout',
+      expect.objectContaining({ method: 'POST' }),
+    )
+    expect(router.currentRoute.value.name).toBe('login')
   })
 })

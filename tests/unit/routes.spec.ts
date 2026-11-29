@@ -34,3 +34,21 @@ describe('routes', () => {
     }
   })
 })
+
+describe('en.json', () => {
+  it('every message compiles', async () => {
+    // Same compiler vue-i18n uses at runtime (transitive dependency of vue-i18n).
+    const { baseCompile } = await import('@intlify/message-compiler')
+    const leaves = (node: unknown, prefix = ''): [string, string][] =>
+      Object.entries(node as Record<string, unknown>).flatMap(([k, v]) =>
+        typeof v === 'string'
+          ? [[`${prefix}${k}`, v] as [string, string]]
+          : leaves(v, `${prefix}${k}.`),
+      )
+    for (const [key, message] of leaves(en)) {
+      const errors: string[] = []
+      baseCompile(message, { onError: (e: Error) => errors.push(e.message) })
+      expect(errors, key).toEqual([])
+    }
+  })
+})

@@ -6,8 +6,10 @@ declare module 'vue-router' {
     titleKey?: string
     /** Implementation step from the creep-guard-be README plan; shown by the placeholder page. */
     plannedStep?: number
-    /** Requires a logged-in user (enforced from Step 2). */
+    /** Requires a logged-in user (see router/guards.ts). */
     requiresAuth?: boolean
+    /** Only for logged-out users (the login page). */
+    guestOnly?: boolean
   }
 }
 
@@ -37,8 +39,18 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/views/DashboardView.vue'),
         meta: { titleKey: 'pages.dashboard', requiresAuth: true },
       },
-      planned('onboarding', 'onboarding', 'pages.onboarding', 2),
-      planned('settings', 'settings', 'pages.settings', 2),
+      {
+        path: 'onboarding',
+        name: 'onboarding',
+        component: () => import('@/views/auth/OnboardingView.vue'),
+        meta: { titleKey: 'pages.onboarding', requiresAuth: true },
+      },
+      {
+        path: 'settings',
+        name: 'settings',
+        component: () => import('@/views/SettingsView.vue'),
+        meta: { titleKey: 'pages.settings', requiresAuth: true },
+      },
       planned('invoices', 'invoices', 'pages.invoices', 3),
       planned('invoices/upload', 'invoice-upload', 'pages.invoiceUpload', 3),
       planned('invoices/:id', 'invoice-detail', 'pages.invoiceDetail', 3),
@@ -59,8 +71,8 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'login',
         name: 'login',
-        component: Placeholder,
-        meta: { titleKey: 'pages.login', plannedStep: 2 },
+        component: () => import('@/views/auth/LoginView.vue'),
+        meta: { titleKey: 'pages.login', guestOnly: true },
       },
       {
         path: 'privacy',

@@ -11,12 +11,19 @@ import {
   BNavItem,
   BNavItemDropdown,
 } from 'bootstrap-vue-next'
-import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
+// The session is loaded by the router guard before any page in this layout renders.
 const { t } = useI18n()
+const router = useRouter()
 const auth = useAuthStore()
+
+async function logout() {
+  await auth.logout().catch(() => undefined)
+  await router.replace({ name: 'login' })
+}
 
 const navItems = [
   { to: { name: 'dashboard' }, label: 'nav.dashboard', icon: 'bi-speedometer2' },
@@ -26,10 +33,6 @@ const navItems = [
   { to: { name: 'recipes' }, label: 'nav.recipes', icon: 'bi-journal-text' },
   { to: { name: 'alerts' }, label: 'nav.alerts', icon: 'bi-bell' },
 ] as const
-
-onMounted(() => {
-  if (!auth.loaded) void auth.fetchMe()
-})
 </script>
 
 <template>
@@ -58,7 +61,7 @@ onMounted(() => {
               <i class="bi bi-gear me-2" aria-hidden="true" />{{ t('nav.settings') }}
             </BDropdownItem>
             <BDropdownDivider />
-            <BDropdownItem disabled>
+            <BDropdownItem data-test="logout" @click="logout">
               <i class="bi bi-box-arrow-right me-2" aria-hidden="true" />{{ t('nav.logout') }}
             </BDropdownItem>
           </BNavItemDropdown>

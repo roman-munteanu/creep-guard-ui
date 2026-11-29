@@ -14,7 +14,8 @@
     "settings": "Settings",
     "logout": "Log out",
     "toggle": "Toggle navigation",
-    "account": "Account"
+    "account": "Account",
+    "logoutFailed": "Could not log out. Please try again."
   },
   "pages": {
     "login": "Log in",
@@ -43,12 +44,8 @@
   "dashboard": {
     "welcome": "Welcome, {name}",
     "welcomeAnonymous": "Welcome",
-    "shellNotice": "This is the Step 1 application shell. Pages light up as their implementation steps are completed.",
-    "apiStatus": "API",
-    "apiOk": "Connected",
-    "apiUnreachable": "API not reachable: {message}",
-    "apiHint": "Start the backend (go run ./cmd/api) or run the UI with the mock API: npm run dev:mock",
-    "notLoggedIn": "Not logged in (login arrives in Step 2).",
+    "shellNotice": "You're logged in. Invoice upload arrives in the next step; the other pages light up as their implementation steps are completed.",
+    "signedInAs": "Signed in as {email}",
     "freeInvoices": "Free invoices used",
     "nextSteps": "Coming next",
     "cards": {
@@ -63,6 +60,63 @@
   },
   "common": {
     "loading": "Loading…",
-    "retry": "Retry"
+    "retry": "Retry",
+    "saving": "Saving…",
+    "optional": "optional"
+  },
+  "auth": {
+    "title": "Log in or sign up",
+    "subtitle": "Enter your email and we'll send you a 6-digit code. No password needed.",
+    "email": "Email address",
+    "emailPlaceholder": "you{'@'}restaurant.md",
+    "sendCode": "Send code",
+    "codeTitle": "Check your email",
+    "codeSentTo": "We sent a 6-digit code to {email}. It is valid for {minutes} minutes.",
+    "code": "Login code",
+    "verify": "Log in",
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {seconds}s",
+    "changeEmail": "Use a different email",
+    "checkSpam": "Can't find it? Check your spam folder.",
+    "newAccountNote": "First time here? An account is created automatically when you log in.",
+    "errors": {
+      "invalid_email": "Please enter a valid email address.",
+      "rate_limited": "Too many codes requested. Try again in {seconds} seconds.",
+      "invalid_code": "That code is not correct. {remaining} attempts left.",
+      "code_expired": "This code has expired. Request a new one.",
+      "too_many_attempts": "Too many wrong codes. Request a new one.",
+      "network_error": "Cannot reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong. Please try again."
+    },
+    "apiUnreachable": "The server is not reachable right now: {message}"
+  },
+  "onboarding": {
+    "title": "Welcome to CreepGuard",
+    "subtitle": "Tell us a little about your business. You can change this later in Settings.",
+    "save": "Save and continue",
+    "skip": "Skip for now"
+  },
+  "settings": {
+    "business": "Business",
+    "businessName": "Business name",
+    "businessNamePlaceholder": "e.g. Bistro Nord",
+    "businessNameHelp": "Shown in the app header and in alert emails.",
+    "currency": "Default currency",
+    "alerts": "Price alerts",
+    "threshold": "Alert threshold",
+    "thresholdHelp": "Flag an item when its unit price changes by more than this percentage.",
+    "emailAlerts": "Email me when a supplier raises a price",
+    "trackPackShrink": "Detect smaller packs at the same price (shrinkflation)",
+    "alertEmail": "Send alerts to",
+    "alertEmailHelp": "Defaults to your login email.",
+    "account": "Account",
+    "loginEmail": "Login email",
+    "plan": "Plan",
+    "planTrial": "Free trial · {used} of {limit} free invoices used",
+    "dataNote": "Data export and account deletion will be available here soon.",
+    "save": "Save settings",
+    "saved": "Settings saved.",
+    "saveFailed": "Could not save settings: {message}",
+    "logout": "Log out"
   }
 }

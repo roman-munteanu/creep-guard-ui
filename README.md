@@ -166,10 +166,12 @@ creep-guard-ui/
     ├── router/
     │   ├── index.ts               # router instance, page titles, stale-chunk reload
     │   ├── routes.ts              # route table: AppLayout / PublicLayout children, meta (titleKey, plannedStep)
-    │   └── guards.ts              # Step 2: requiresAuth, guestOnly, onboarding; Step 10: entitlement
+    │   └── guards.ts              # requiresAuth, guestOnly, onboarding (once per session), safe redirects; Step 10: entitlement
     ├── api/
     │   ├── client.ts              # fetch wrapper: base '/api', credentials, error mapping, 401 handler
-    │   ├── auth.ts                # requestCode, verifyCode, logout, me
+    │   ├── auth.ts                # requestCode, verifyCode, logout
+    │   ├── me.ts                  # getMe, updateMe
+    │   ├── errors.ts              # helpers for ApiError details (retry_after_seconds, remaining_attempts, field)
     │   ├── invoices.ts            # upload (presign + S3 POST), list, get, editLine, confirm, delete
     │   ├── items.ts               # item history, export
     │   ├── catalog.ts             # vendors, csv profiles, skus, ingredients
@@ -179,6 +181,7 @@ creep-guard-ui/
     ├── types/                     # DTOs mirroring creep-guard-be (Invoice, Line, Sku, Ingredient, Recipe, Alert, Tenant…)
     ├── stores/                    # Pinia: auth, tenant, invoices, catalog, recipes, ui
     ├── composables/
+    │   ├── useSettingsForm.ts     # [Step 2] settings form state + per-field API validation errors
     │   ├── useInvoicePolling.ts   # poll invoice status after upload
     │   ├── useDateRange.ts        # presets + query-string sync
     │   ├── useMoney.ts            # locale-aware currency / unit-price formatting
@@ -199,6 +202,7 @@ creep-guard-ui/
     │   ├── SettingsView.vue
     │   └── BillingView.vue        # (Step 10)
     ├── components/
+    │   ├── settings/              # [Step 2] BusinessFields (shared by Onboarding and Settings)
     │   ├── common/                # StatusBadge, DeltaBadge, FlagBadge, DateRangePicker, ConfirmModal, EmptyState, LanguageSwitcher (Step 9)
     │   ├── invoices/              # FileDropzone, LineReviewTable, CsvColumnMappingModal
     │   ├── catalog/               # SkuMappingModal, IngredientSelect, PackSizeInput
@@ -227,13 +231,13 @@ Conventions:
 ### 5.1 Prerequisites
 
 - Node.js **LTS** and npm.
-- AWS CLI v2 with a named profile (e.g. `AWS_PROFILE=creep-guard`) that can write to the web bucket and create CloudFront invalidations.
-- `creep-guard-be` infrastructure already applied. Its Terraform outputs give you the bucket name and distribution ID:
+- AWS CLI v2 with the named profile **`roman`** (`[profile roman]` in `~/.aws/config` and its keys in `~/.aws/credentials`) that can write to the web bucket and create CloudFront invalidations. `make deploy` passes `--profile roman` (override with `AWS_PROFILE_NAME=…`), so an exported `AWS_PROFILE` in your shell doesn't matter. There is a single environment, `prod`.
+- `creep-guard-be` infrastructure applied up to **Step 2** (the web bucket and the CloudFront distribution are created there), and its `terraform init` done locally. Its Terraform outputs give you the bucket name and distribution ID:
 
 ```bash
-cd ../creep-guard-be/terraform
-terraform output -raw web_bucket        # e.g. creep-guard-web-prod
-terraform output -raw distribution_id   # e.g. E1ABCDEF2GHIJK
+terraform -chdir=../creep-guard-be/terraform output -raw web_bucket        # e.g. creep-guard-prod-web-914795857048
+terraform -chdir=../creep-guard-be/terraform output -raw distribution_id   # e.g. E1ABCDEF2GHIJK
+terraform -chdir=../creep-guard-be/terraform output -raw app_url           # e.g. https://dXXXXXXXXXXXXX.cloudfront.net
 ```
 
 ### 5.2 Environment variables
@@ -265,13 +269,13 @@ npm run dev            # http://localhost:5173, /api → API_PROXY_TARGET (defau
 npm run dev:mock       # http://localhost:5173, /api served by mock/api.ts (no backend needed)
 ```
 
-**Mock mode** (`--mode mock`) mounts a Vite dev-server middleware at `/api` that returns canned responses (`GET /me`, `POST /auth/logout`). Unknown routes return `501 not_implemented` in the standard error format. Add routes to `mock/api.ts` as backend endpoints are specified. The mock exists only in the dev server and is never part of `dist/`.
+**Mock mode** (`--mode mock`) mounts a Vite dev-server middleware at `/api` that simulates the auth API in memory: request-code / verify-code (**any email, code `123456`**, also printed in the terminal), `GET`/`PUT /me` and logout. Unknown routes return `501 not_implemented` in the standard error format. Add routes to `mock/api.ts` as backend endpoints are added. The mock exists only in the dev server and is never part of `dist/`.
 
-Until the backend's `api` Lambda exists (Step 2), use `npm run dev:mock`. With plain `npm run dev` the dashboard shows "API not reachable".
+**Against the real backend code:** run `make run-api` in `creep-guard-be` (in-memory store, no AWS) and `npm run dev` here. Login codes are printed in the API log (`MAILER=log`). Locally the session cookie is `cg_session` (not `Secure`, so it works over `http://localhost`).
 
 `vite.config.ts` proxies `/api` to `API_PROXY_TARGET` (from `.env.local`, default the local backend `go run ./cmd/api` on port 8080). This keeps the same single-origin cookie model as production. `API_PROXY_TARGET` has no `VITE_` prefix, so it is never exposed to the browser.
 
-To point at the deployed **dev** backend instead, set `API_PROXY_TARGET` to the dev CloudFront URL (`terraform output -raw app_url` in `creep-guard-be`, e.g. `https://dXXXXXXXXXXXXX.cloudfront.net`). Note that the `__Host-` cookie needs HTTPS, so for that setup run Vite with `server.https` (e.g. `@vitejs/plugin-basic-ssl`).
+To point at the deployed backend instead, set `API_PROXY_TARGET` to its CloudFront URL (`terraform output -raw app_url` in `creep-guard-be`, e.g. `https://dXXXXXXXXXXXXX.cloudfront.net`). Note that the `__Host-` cookie needs HTTPS, so for that setup run Vite with `server.https` (e.g. `@vitejs/plugin-basic-ssl`).
 
 ### 5.4 Scripts
 
@@ -304,9 +308,8 @@ Hashed file names allow **immutable long-term caching**. Only `index.html` must 
 ### 5.6 Deploy to S3 + CloudFront
 
 ```bash
-export AWS_PROFILE=creep-guard
-BUCKET=creep-guard-web-prod          # terraform output -raw web_bucket
-DIST_ID=E1ABCDEF2GHIJK               # terraform output -raw distribution_id
+BUCKET=$(terraform -chdir=../creep-guard-be/terraform output -raw web_bucket)
+DIST_ID=$(terraform -chdir=../creep-guard-be/terraform output -raw distribution_id)
 
 npm ci
 npm run build
@@ -324,22 +327,21 @@ aws s3 cp dist/index.html "s3://$BUCKET/index.html" \
 aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/index.html"
 ```
 
-The same steps as a `Makefile` target (pass the environment's distribution ID explicitly):
+The same steps as a `Makefile` target. It reads the bucket and distribution ID from the `creep-guard-be` Terraform outputs (`BE_TF_DIR`, default `../creep-guard-be/terraform`):
 
 ```makefile
-ENV     ?= prod
-BUCKET  ?= creep-guard-web-$(ENV)
-DIST_ID ?=
+BE_TF_DIR ?= ../creep-guard-be/terraform
+BUCKET    := $(shell terraform -chdir=$(BE_TF_DIR) output -raw web_bucket)
+DIST_ID   := $(shell terraform -chdir=$(BE_TF_DIR) output -raw distribution_id)
 
-deploy: ## Build and deploy to S3 + CloudFront: make deploy ENV=prod DIST_ID=E1ABC...
-	@test -n "$(DIST_ID)" || (echo "DIST_ID is required" && exit 1)
+deploy: ## Build and deploy to S3 + CloudFront
 	npm ci && npm run build
 	aws s3 sync dist/ s3://$(BUCKET)/ --delete --exclude index.html --cache-control "public,max-age=31536000,immutable"
 	aws s3 cp dist/index.html s3://$(BUCKET)/index.html --cache-control "no-cache" --content-type "text/html; charset=utf-8"
 	aws cloudfront create-invalidation --distribution-id $(DIST_ID) --paths "/index.html"
 ```
 
-Usage: `make deploy ENV=dev DIST_ID=…` deploys the dev environment and `make deploy ENV=prod DIST_ID=…` deploys prod. In the MVP each is reached at its own `https://<id>.cloudfront.net` URL (`terraform output -raw app_url`), and from Step 7 at `creepguard-dev.gemheap.com` / `creepguard.gemheap.com`. The deploy process is the same either way.
+Usage: `make deploy` (or `make deploy BUCKET=… DIST_ID=…` to override). In the MVP the app is reached at its `https://<id>.cloudfront.net` URL (`terraform output -raw app_url`), and from Step 7 at `creepguard.gemheap.com`. The deploy process is the same either way.
 
 Notes:
 

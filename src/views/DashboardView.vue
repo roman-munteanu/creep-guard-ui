@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { BAlert, BBadge, BButton, BSpinner } from 'bootstrap-vue-next'
+import { BAlert, BBadge } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 
-// Step 1: application shell + API connectivity check via GET /api/me.
 // The real dashboard widgets (alerts, movers, food cost) arrive in Step 5.
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -48,40 +47,19 @@ const cards = [
 
 <template>
   <section>
-    <h1 class="h3 mb-3">{{ greeting }}</h1>
+    <h1 class="h3 mb-1">{{ greeting }}</h1>
+    <p class="text-body-secondary small mb-3" data-test="signed-in">
+      {{ t('dashboard.signedInAs', { email: auth.user?.email }) }}
+      <template v-if="trialUsage">
+        · {{ t('dashboard.freeInvoices') }}:
+        <strong data-test="trial-usage">{{ trialUsage.used }} / {{ trialUsage.limit }}</strong>
+      </template>
+    </p>
 
     <BAlert :model-value="true" variant="info" class="d-flex gap-2">
       <i class="bi bi-info-circle" aria-hidden="true" />
       <span>{{ t('dashboard.shellNotice') }}</span>
     </BAlert>
-
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-4 small">
-      <span class="fw-semibold">{{ t('dashboard.apiStatus') }}:</span>
-      <span v-if="!auth.loaded" class="text-body-secondary">
-        <BSpinner small class="me-1" />{{ t('common.loading') }}
-      </span>
-      <template v-else-if="auth.error">
-        <span class="text-danger" data-test="api-error">
-          <i class="bi bi-x-circle me-1" aria-hidden="true" />{{
-            t('dashboard.apiUnreachable', { message: auth.error.message })
-          }}
-        </span>
-        <BButton size="sm" variant="outline-secondary" @click="auth.fetchMe()">{{
-          t('common.retry')
-        }}</BButton>
-        <span class="w-100 text-body-secondary">{{ t('dashboard.apiHint') }}</span>
-      </template>
-      <span v-else-if="auth.isAuthenticated" class="text-success" data-test="api-ok">
-        <i class="bi bi-check-circle me-1" aria-hidden="true" />{{ t('dashboard.apiOk') }} ·
-        {{ auth.user?.email }}
-      </span>
-      <span v-else class="text-body-secondary">{{ t('dashboard.notLoggedIn') }}</span>
-
-      <span v-if="trialUsage" class="ms-lg-auto">
-        {{ t('dashboard.freeInvoices') }}:
-        <strong>{{ trialUsage.used }} / {{ trialUsage.limit }}</strong>
-      </span>
-    </div>
 
     <h2 class="h5 mb-3">{{ t('dashboard.nextSteps') }}</h2>
     <div class="row g-3">
