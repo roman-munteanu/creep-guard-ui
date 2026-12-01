@@ -90,8 +90,8 @@ MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing a
 | `/onboarding` | **Onboarding** | Shown once after the first login, or while the business name is empty. Asks for business name, default currency (MDL/EUR/USD/RON) and alert threshold % (language selection arrives in Step 9). Can be skipped; a banner then reminds the user. |
 | `/dashboard` | **Dashboard** | Home screen with **recent alerts** (latest flagged invoices), **biggest movers this month** (ingredients with the largest % change), **dishes with the worst food-cost %**, counters (invoices this month, unmapped items, invoices needing review) and a quick **Upload** button. |
 | `/invoices` | **Invoices** | All uploaded invoices, newest first. Filters: date range, vendor, status. Columns: date, vendor, invoice number, net total, status badge, number of flagged lines. Row actions: open, delete. |
-| `/invoices/upload` | **Upload** | Drag-and-drop or file picker accepting **`.csv`, `.xlsx`, `.pdf` only** in the MVP (photos and camera capture on mobile in Step 8). Checks file type and the 10 MB size limit before upload, explains that scanned (image-only) PDFs aren't supported yet, shows progress and status, and rejects duplicates with a link to the existing invoice. If a CSV/XLSX comes from a vendor with no saved column layout, it opens the **column-mapping dialog** (which column is description, quantity, unit, price, VAT). |
-| `/invoices/:id` | **Invoice review / detail** | Header (vendor, number, date, totals, status) and an **editable line table**. Cells that fail validation (`qty × price ≠ total`, totals mismatch) are highlighted, and unmapped lines link to the mapping dialog. **Confirm** sends `POST /api/invoices/{id}/confirm`. After confirmation it shows each line's **Δ vs previous purchase** and **Δ vs previous month**, the flags, and the affected recipes. |
+| `/invoices/upload` | **Upload** | Drag-and-drop or file picker accepting **`.csv`, `.xlsx`, `.pdf` only** in the MVP (photos and camera capture on mobile in Step 8). Checks file type and the 10 MB size limit before upload, explains that scanned (image-only) PDFs aren't supported yet, shows progress and status, and rejects duplicates with a link to the existing invoice. Several files can be queued at once; each one shows hashing → upload % → processing → result status with a link to its review page. |
+| `/invoices/:id` | **Invoice review / detail** | Header (vendor, number, date, totals, status) and an **editable line table** (edit or delete a line inline). Cells that fail validation (`qty × price ≠ total`, missing unit, totals mismatch) are highlighted with the reason as tooltip. If a CSV/XLSX layout is unknown, a **column-mapping panel** opens with a preview of the first rows (which column is description, quantity, unit, price, total, VAT, code); the mapping is saved for that supplier's future files. FAILED invoices explain why (scanned PDF, unreadable file, duplicate number) and offer a retry. *(Step 4)* **Confirm** sends `POST /api/invoices/{id}/confirm`. After confirmation it shows each line's **Δ vs previous purchase** and **Δ vs previous month**, the flags, and the affected recipes. |
 | `/items` | **Item History** | The longitudinal price database: every confirmed invoice line across all invoices. Filters: **date range** (with presets: this month, last month, last 90 days), vendor, ingredient, *flagged only*. Shows normalized unit price (e.g. MDL/kg), Δ badges and pack changes. Cursor-paginated, with CSV export. |
 | `/items/unmapped` | **Unmapped items** | Inbox of supplier items not yet linked to an ingredient. The mapping dialog suggests matching ingredients, lets the user create a new one, and asks for the pack size (e.g. `5 kg`, `10 × 1 L`). Saving a mapping back-fills that item's history. |
 | `/ingredients` | **Ingredients** | Canonical ingredient list (name, unit, latest unit cost, change vs last month, number of supplier items mapped). Create, rename, merge, delete. |
@@ -172,7 +172,7 @@ creep-guard-ui/
     │   ├── auth.ts                # requestCode, verifyCode, logout
     │   ├── me.ts                  # getMe, updateMe
     │   ├── errors.ts              # helpers for ApiError details (retry_after_seconds, remaining_attempts, field)
-    │   ├── invoices.ts            # upload (presign + S3 POST), list, get, editLine, confirm, delete
+    │   ├── invoices.ts            # [Step 3] requestUpload + uploadFile (XHR to S3, progress), list, get, header/line edits, mapping, reprocess, delete, vendors
     │   ├── items.ts               # item history, export
     │   ├── catalog.ts             # vendors, csv profiles, skus, ingredients
     │   ├── recipes.ts
@@ -182,7 +182,7 @@ creep-guard-ui/
     ├── stores/                    # Pinia: auth, tenant, invoices, catalog, recipes, ui
     ├── composables/
     │   ├── useSettingsForm.ts     # [Step 2] settings form state + per-field API validation errors
-    │   ├── useInvoicePolling.ts   # poll invoice status after upload
+    │   ├── useInvoicePolling.ts   # [Step 3] poll an invoice every 2 s until it leaves UPLOADED/PROCESSING
     │   ├── useDateRange.ts        # presets + query-string sync
     │   ├── useMoney.ts            # locale-aware currency / unit-price formatting
     │   ├── usePagination.ts       # cursor pagination
@@ -204,7 +204,7 @@ creep-guard-ui/
     ├── components/
     │   ├── settings/              # [Step 2] BusinessFields (shared by Onboarding and Settings)
     │   ├── common/                # StatusBadge, DeltaBadge, FlagBadge, DateRangePicker, ConfirmModal, EmptyState, LanguageSwitcher (Step 9)
-    │   ├── invoices/              # FileDropzone, LineReviewTable, CsvColumnMappingModal
+    │   ├── invoices/              # [Step 3] StatusBadge, FileDropzone, LineReviewTable (inline edit), ColumnMappingPanel
     │   ├── catalog/               # SkuMappingModal, IngredientSelect, PackSizeInput
     │   ├── recipes/               # RecipeIngredientRow, CostBreakdown, FoodCostBadge
     │   ├── charts/                # PriceTrendChart, FoodCostHistoryChart
@@ -214,7 +214,7 @@ creep-guard-ui/
     │   └── locales/               # en.json (MVP) · ro.json, ru.json (Step 9)
     ├── assets/
     │   └── styles/                # main.css (brand colours via Bootstrap CSS variables + app styles)
-    └── utils/                     # formatters, validators, file-type checks
+    └── utils/                     # format.ts (money, %, unit prices), file.ts (type/size checks, SHA-256)
 ```
 
 Conventions:
@@ -269,7 +269,7 @@ npm run dev            # http://localhost:5173, /api → API_PROXY_TARGET (defau
 npm run dev:mock       # http://localhost:5173, /api served by mock/api.ts (no backend needed)
 ```
 
-**Mock mode** (`--mode mock`) mounts a Vite dev-server middleware at `/api` that simulates the auth API in memory: request-code / verify-code (**any email, code `123456`**, also printed in the terminal), `GET`/`PUT /me` and logout. Unknown routes return `501 not_implemented` in the standard error format. Add routes to `mock/api.ts` as backend endpoints are added. The mock exists only in the dev server and is never part of `dist/`.
+**Mock mode** (`--mode mock`) mounts a Vite dev-server middleware at `/api` that simulates the API in memory: request-code / verify-code (**any email, code `123456`**, also printed in the terminal), `GET`/`PUT /me`, logout, and invoices. Any uploaded file becomes the README example invoice after about 1.5 s, missing supplier and date so you can try the review screen; a file named `scan….pdf` fails as a scanned PDF. Unknown routes return `501 not_implemented` in the standard error format. Add routes to `mock/api.ts` as backend endpoints are added. The mock exists only in the dev server and is never part of `dist/`.
 
 **Against the real backend code:** run `make run-api` in `creep-guard-be` (in-memory store, no AWS) and `npm run dev` here. Login codes are printed in the API log (`MAILER=log`). Locally the session cookie is `cg_session` (not `Secure`, so it works over `http://localhost`).
 

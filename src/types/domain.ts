@@ -56,7 +56,6 @@ export interface Vendor {
   slug: string
   name: string
   fiscal_code?: string
-  invoice_count: number
 }
 
 export interface VendorSku {
@@ -97,23 +96,55 @@ export interface Recipe {
   updated_at: IsoDateTime
 }
 
+export interface ValidationIssue {
+  code: string
+  field?: string
+  line_no?: number
+  message: string
+}
+
+/** Columns (0-based) of a CSV/XLSX table; -1 = not present. */
+export interface ColumnMapping {
+  header_row: number
+  description: number
+  qty: number
+  unit: number
+  unit_price: number
+  line_total: number
+  vat_rate: number
+  sku: number
+}
+
+export interface TablePreview {
+  rows: string[][]
+  mapping?: ColumnMapping
+}
+
 export interface Invoice {
   invoice_id: string
   invoice_number: string
   vendor_slug: string
   vendor_name: string
+  /** Empty until known. */
   invoice_date: IsoDate
   currency: string
-  total_net: DecimalString
-  total_vat: DecimalString
-  total_gross: DecimalString
+  total_net: DecimalString | null
+  total_vat: DecimalString | null
+  total_gross: DecimalString | null
   status: InvoiceStatus
   source_type: SourceType
-  s3_key?: string
+  filename: string
+  size_bytes: number
   file_sha256: string
-  validation_errors?: string[]
+  issues: ValidationIssue[]
+  warnings?: string[]
+  failure_reason?: string
+  duplicate_of?: string
+  table_preview?: TablePreview
+  line_count: number
   flagged_count: number
   uploaded_at: IsoDateTime
+  processed_at?: IsoDateTime
   confirmed_at?: IsoDateTime
 }
 
@@ -124,11 +155,14 @@ export interface InvoiceLine {
   sku_key: string
   vendor_sku?: string
   raw_desc: string
-  qty: DecimalString
-  unit: Unit
-  unit_price_net: DecimalString
-  vat_rate: DecimalString
-  line_total_net: DecimalString
+  /** Numbers are null when the extractor could not read them. */
+  qty: DecimalString | null
+  /** Empty when the unit was not recognized (see unit_raw). */
+  unit: Unit | ''
+  unit_raw?: string
+  unit_price_net: DecimalString | null
+  vat_rate: DecimalString | null
+  line_total_net: DecimalString | null
   pack_size?: PackSize
   ingredient_id?: string
   norm_unit_price?: DecimalString

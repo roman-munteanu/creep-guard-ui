@@ -26,7 +26,7 @@ const cards = [
     title: 'pages.invoiceUpload',
     text: 'dashboard.cards.upload',
     icon: 'bi-cloud-arrow-up',
-    step: 3,
+    step: null,
   },
   {
     to: { name: 'items' },
@@ -68,7 +68,7 @@ const cards = [
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-2">
               <i :class="['bi', card.icon, 'fs-3 text-primary']" aria-hidden="true" />
-              <BBadge variant="light" class="text-body-secondary border">
+              <BBadge v-if="card.step" variant="light" class="text-body-secondary border">
                 {{ t('placeholder.plannedStep', { step: card.step }) }}
               </BBadge>
             </div>
