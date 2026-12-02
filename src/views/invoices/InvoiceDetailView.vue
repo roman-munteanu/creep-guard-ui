@@ -16,6 +16,7 @@ import {
   type InvoiceDetail,
   type InvoiceLinePatch,
 } from '@/types/api'
+import { useAuthStore } from '@/stores/auth'
 import { formatMoney } from '@/utils/format'
 
 const { t, d } = useI18n()
@@ -45,6 +46,8 @@ const header = reactive({
 })
 
 const invoice = computed(() => detail.value?.invoice)
+const auth = useAuthStore()
+const threshold = computed(() => Number(auth.tenant?.alert_threshold_pct ?? 3))
 const editable = computed(
   () => invoice.value?.status === 'EXTRACTED' || invoice.value?.status === 'NEEDS_REVIEW',
 )
@@ -161,6 +164,10 @@ async function applyMapping(mapping: ColumnMapping) {
   }
   showMapping.value = false
   void watchProcessing()
+}
+
+function confirmInvoice() {
+  void run(() => invoicesApi.confirmInvoice(id.value), setDetail)
 }
 
 async function reprocess() {
@@ -320,9 +327,31 @@ const failureText = computed(() => {
           :model-value="true"
           variant="success"
           data-test="all-ok"
+          class="d-flex flex-wrap align-items-center gap-2"
         >
-          <span class="fw-semibold">{{ t('invoices.detail.okTitle') }}</span>
-          {{ t('invoices.detail.okText') }}
+          <span class="me-auto">
+            <span class="fw-semibold">{{ t('invoices.detail.okTitle') }}</span>
+            {{ t('invoices.detail.confirmHelp') }}
+          </span>
+          <BButton variant="success" :disabled="busy" data-test="confirm" @click="confirmInvoice">
+            <BSpinner v-if="busy" small class="me-1" />
+            <i v-else class="bi bi-check2-circle me-1" aria-hidden="true" />{{
+              t('invoices.detail.confirm')
+            }}
+          </BButton>
+        </BAlert>
+        <BAlert
+          v-else-if="invoice.status === 'CONFIRMED'"
+          :model-value="true"
+          :variant="invoice.flagged_count ? 'warning' : 'info'"
+          data-test="confirmed"
+        >
+          <span class="fw-semibold">{{ t('invoices.detail.confirmedTitle') }}.</span>
+          {{
+            invoice.flagged_count
+              ? t('invoices.detail.confirmedText', { n: invoice.flagged_count })
+              : t('invoices.detail.confirmedNone')
+          }}
         </BAlert>
         <details v-if="invoice.warnings?.length" class="small text-body-secondary mb-3">
           <summary>{{ t('invoices.detail.warnings') }}</summary>
@@ -464,6 +493,8 @@ const failureText = computed(() => {
           :issues="invoice.issues"
           :editable="editable"
           :busy="busy"
+          :confirmed="invoice.status === 'CONFIRMED'"
+          :threshold="threshold"
           @save="saveLine"
           @delete="removeLine"
         />

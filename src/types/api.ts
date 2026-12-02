@@ -1,11 +1,16 @@
 import type {
   ColumnMapping,
   DecimalString,
+  Flag,
+  Ingredient,
   Invoice,
   InvoiceLine,
+  IsoDate,
   Tenant,
+  Unit,
   User,
   Vendor,
+  VendorSku,
 } from './domain'
 
 /** Error body returned by creep-guard-be for every non-2xx response. */
@@ -114,4 +119,54 @@ export type { ColumnMapping }
 /** GET /api/vendors */
 export interface VendorList {
   items: Vendor[]
+}
+
+/** PUT /api/skus/{vendor}/{sku} — nil = unchanged, "" = clear. */
+export interface SkuPatch {
+  ingredient_id?: string
+  /** e.g. "5 kg", "500 g", "10x1L", "30 buc". */
+  pack_size?: string
+}
+
+export interface ItemFilters {
+  from?: string
+  to?: string
+  vendor?: string
+  ingredient?: string
+  flagged?: boolean
+  cursor?: string
+  limit?: number
+}
+
+/** GET /api/items */
+export interface ItemList {
+  items: InvoiceLine[]
+  next_cursor?: string
+}
+
+export interface PricePoint {
+  date: IsoDate
+  invoice_id: string
+  norm_unit_price: DecimalString
+  unit_price_net: DecimalString | null
+  qty: DecimalString | null
+  unit: Unit
+  delta_vs_prev_pct?: DecimalString
+  flags?: Flag[]
+  raw_desc: string
+}
+
+export interface PriceSeries {
+  vendor_slug: string
+  vendor_name: string
+  sku_key: string
+  raw_desc: string
+  points: PricePoint[]
+}
+
+/** GET /api/ingredients/{id}/history */
+export interface IngredientHistory {
+  ingredient: Ingredient
+  series: PriceSeries[]
+  skus: VendorSku[]
 }

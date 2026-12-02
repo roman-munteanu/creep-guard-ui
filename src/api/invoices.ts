@@ -88,3 +88,8 @@ export function deleteInvoice(id: string) {
 export function listVendors() {
   return api.get<VendorList>('/vendors')
 }
+
+/** POST /api/invoices/{id}/confirm — add the invoice to the price history. */
+export function confirmInvoice(id: string) {
+  return api.post<InvoiceDetail>(`/invoices/${encodeURIComponent(id)}/confirm`)
+}

@@ -58,24 +58,44 @@ export interface Vendor {
   fiscal_code?: string
 }
 
+/** A supplier item (vendor + SKU key), created when an invoice with it is confirmed. */
 export interface VendorSku {
   vendor_slug: string
   sku_key: string
   vendor_sku?: string
   raw_desc: string
+  vendor_name: string
+  /** Empty = not mapped to an ingredient yet. */
   ingredient_id?: string
-  pack_size?: PackSize
-  latest_norm_price: DecimalString
+  /** Pack size set by the user for items whose description has none. */
+  pack_override?: PackSize
+  latest_norm_price: DecimalString | null
+  latest_norm_unit?: Unit
+  latest_unit_price_net: DecimalString | null
+  latest_unit?: Unit
+  latest_pack_size?: PackSize
   latest_date?: IsoDate
+  latest_invoice_id?: string
+  latest_delta_pct?: DecimalString
+  latest_flags?: Flag[]
+  purchase_count: number
+  currency?: string
+  created_at: IsoDateTime
+  /** Description without pack size, e.g. "Unt 82% bloc". */
+  suggested_ingredient_name?: string
 }
 
+/** Canonical ingredient; its cost is the latest normalized price among its mapped items. */
 export interface Ingredient {
   ingredient_id: string
   name: string
-  canonical_unit: Unit
-  latest_unit_cost: DecimalString
+  canonical_unit: 'kg' | 'L' | 'pcs'
+  latest_unit_cost: DecimalString | null
   latest_date?: IsoDate
-  prev_month_unit_cost: DecimalString
+  latest_vendor_slug?: string
+  latest_delta_pct?: DecimalString
+  sku_count: number
+  created_at: IsoDateTime
 }
 
 export interface RecipeIngredient {
@@ -165,12 +185,23 @@ export interface InvoiceLine {
   line_total_net: DecimalString | null
   pack_size?: PackSize
   ingredient_id?: string
+  /** Price per kg / L / pcs (set when the invoice is confirmed). */
   norm_unit_price?: DecimalString
+  norm_unit?: Unit
   prev_norm_unit_price?: DecimalString
+  prev_invoice_id?: string
+  prev_date?: IsoDate
   delta_vs_prev_pct?: DecimalString
+  prev_month_norm_unit_price?: DecimalString
   delta_vs_prev_month_pct?: DecimalString
   flags?: Flag[]
   is_backdated: boolean
+  /** Copied from the invoice when it is confirmed. */
+  invoice_date?: IsoDate
+  invoice_number?: string
+  vendor_name?: string
+  currency?: string
+  confirmed_at?: IsoDateTime
 }
 
 export interface Alert {

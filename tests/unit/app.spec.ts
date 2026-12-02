@@ -58,10 +58,10 @@ describe('app shell', () => {
   it('renders placeholder pages with their planned step', async () => {
     stubApi({ 'GET /me': () => json(200, me()) })
 
-    const { wrapper } = await mountApp('/items/unmapped')
+    const { wrapper } = await mountApp('/recipes')
 
-    expect(wrapper.text()).toContain('Unmapped items')
-    expect(wrapper.text()).toContain('Planned for Step 4')
+    expect(wrapper.text()).toContain('Recipes')
+    expect(wrapper.text()).toContain('Planned for Step 5')
   })
 
   it('renders 404 for unknown paths', async () => {

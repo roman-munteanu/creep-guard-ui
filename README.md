@@ -130,7 +130,7 @@ MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing a
 | State | **Pinia** | `auth` (Step 1); `invoices`, `catalog` (vendors, SKUs, ingredients), `recipes`, `ui` added with their pages |
 | Routing | **Vue Router 5** | HTML5 history mode, lazy-loaded routes, guards |
 | i18n | **vue-i18n** (Composition mode) | MVP: `en` only (all strings through `t()`); `ro`, `ru` + locale-aware formatting in Step 9 |
-| Charts | **Chart.js** + **vue-chartjs** (added in Step 4) | Price trends, food-cost history |
+| Charts | **Chart.js** + **vue-chartjs** | Price trends, food-cost history |
 | HTTP | Thin typed `fetch` wrapper | `credentials: 'include'`, JSON errors mapped to toasts, global 401 handling |
 | Dates | Native `Intl` (+ `date-fns` if needed in Step 4) | Date-range presets, ISO dates for the API |
 | Money | Decimal strings from the API, formatted with `Intl.NumberFormat` | No float math on prices in the UI |
@@ -195,26 +195,26 @@ creep-guard-ui/
     │   ├── auth/                  # LoginView, OnboardingView
     │   ├── DashboardView.vue
     │   ├── invoices/              # InvoicesListView, InvoiceUploadView, InvoiceDetailView
-    │   ├── items/                 # ItemHistoryView, UnmappedItemsView
-    │   ├── ingredients/           # IngredientsListView, IngredientDetailView
+    │   ├── items/                 # [Step 4] ItemHistoryView (filters, CSV export), UnmappedItemsView (inline linking)
+    │   ├── ingredients/           # [Step 4] IngredientsListView, IngredientDetailView (trend chart, linked items)
     │   ├── recipes/               # RecipesListView, RecipeEditorView
     │   ├── AlertsView.vue
     │   ├── SettingsView.vue
     │   └── BillingView.vue        # (Step 10)
     ├── components/
     │   ├── settings/              # [Step 2] BusinessFields (shared by Onboarding and Settings)
-    │   ├── common/                # StatusBadge, DeltaBadge, FlagBadge, DateRangePicker, ConfirmModal, EmptyState, LanguageSwitcher (Step 9)
+    │   ├── common/                # [Step 4] DeltaBadge, FlagBadges · later: DateRangePicker, EmptyState, LanguageSwitcher (Step 9)
     │   ├── invoices/              # [Step 3] StatusBadge, FileDropzone, LineReviewTable (inline edit), ColumnMappingPanel
-    │   ├── catalog/               # SkuMappingModal, IngredientSelect, PackSizeInput
+    │   ├── catalog/               # (item linking is inline in UnmappedItemsView)
     │   ├── recipes/               # RecipeIngredientRow, CostBreakdown, FoodCostBadge
-    │   ├── charts/                # PriceTrendChart, FoodCostHistoryChart
+    │   ├── charts/                # [Step 4] PriceTrendChart (Chart.js, lazy-loaded with the ingredient page) · FoodCostHistoryChart (Step 5)
     │   └── billing/               # PlanCard, QuotaBar (Step 10)
     ├── i18n/
     │   ├── index.ts
     │   └── locales/               # en.json (MVP) · ro.json, ru.json (Step 9)
     ├── assets/
     │   └── styles/                # main.css (brand colours via Bootstrap CSS variables + app styles)
-    └── utils/                     # format.ts (money, %, unit prices), file.ts (type/size checks, SHA-256)
+    └── utils/                     # format.ts, file.ts, dates.ts (range presets), match.ts (ingredient suggestions)
 ```
 
 Conventions:
@@ -269,7 +269,7 @@ npm run dev            # http://localhost:5173, /api → API_PROXY_TARGET (defau
 npm run dev:mock       # http://localhost:5173, /api served by mock/api.ts (no backend needed)
 ```
 
-**Mock mode** (`--mode mock`) mounts a Vite dev-server middleware at `/api` that simulates the API in memory: request-code / verify-code (**any email, code `123456`**, also printed in the terminal), `GET`/`PUT /me`, logout, and invoices. Any uploaded file becomes the README example invoice after about 1.5 s, missing supplier and date so you can try the review screen; a file named `scan….pdf` fails as a scanned PDF. Unknown routes return `501 not_implemented` in the standard error format. Add routes to `mock/api.ts` as backend endpoints are added. The mock exists only in the dev server and is never part of `dist/`.
+**Mock mode** (`--mode mock`) mounts a Vite dev-server middleware at `/api` that simulates the API in memory: request-code / verify-code (**any email, code `123456`**, also printed in the terminal), `GET`/`PUT /me`, logout, and invoices. Any uploaded file becomes the README example invoice after about 1.5 s, missing supplier and date so you can try the review screen; a file named `scan….pdf` fails as a scanned PDF. Confirming, item history and ingredients (Step 4) are not mocked: use `make run-api` in `creep-guard-be` for those. Unknown routes return `501 not_implemented` in the standard error format. Add routes to `mock/api.ts` as backend endpoints are added. The mock exists only in the dev server and is never part of `dist/`.
 
 **Against the real backend code:** run `make run-api` in `creep-guard-be` (in-memory store, no AWS) and `npm run dev` here. Login codes are printed in the API log (`MAILER=log`). Locally the session cookie is `cg_session` (not `Secure`, so it works over `http://localhost`).
 

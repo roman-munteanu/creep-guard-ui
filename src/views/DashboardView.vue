@@ -33,7 +33,7 @@ const cards = [
     title: 'pages.items',
     text: 'dashboard.cards.items',
     icon: 'bi-graph-up-arrow',
-    step: 4,
+    step: null,
   },
   {
     to: { name: 'recipes' },

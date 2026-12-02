@@ -215,7 +215,13 @@
       "file": "File",
       "uploaded": "Uploaded",
       "mapColumns": "Map columns",
-      "linesSum": "Sum of lines"
+      "linesSum": "Sum of lines",
+      "confirm": "Confirm invoice",
+      "confirmHelp": "Confirming adds these prices to your price history and compares them with earlier purchases.",
+      "confirmedTitle": "Confirmed",
+      "confirmedText": "Prices were added to your history. {n} items increased more than your alert threshold.",
+      "confirmedNone": "Prices were added to your history. No increases above your alert threshold.",
+      "issuesRemaining": "Fix the remaining issues before confirming."
     },
     "lines": {
       "title": "Line items",
@@ -233,7 +239,11 @@
       "delete": "Delete",
       "deleteConfirm": "Delete line {no}?",
       "empty": "No line items.",
-      "unitPlaceholder": "kg, L, pcs…"
+      "unitPlaceholder": "kg, L, pcs…",
+      "perUnit": "Per kg / L / pcs",
+      "vsPrev": "vs previous",
+      "vsMonth": "vs before month",
+      "flags": "Changes"
     },
     "mapping": {
       "title": "Map the columns",
@@ -257,5 +267,95 @@
       "cancel": "Cancel",
       "preview": "First rows of the file"
     }
+  },
+  "flags": {
+    "PRICE_UP": "Price up",
+    "PRICE_DOWN": "Price down",
+    "PACK_SHRINK": "Smaller pack",
+    "backdated": "Older invoice"
+  },
+  "range": {
+    "from": "From",
+    "to": "To",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "last90": "Last 90 days",
+    "all": "All time"
+  },
+  "items": {
+    "title": "Item history",
+    "subtitle": "Every confirmed invoice line, newest first.",
+    "unmappedLink": "{n} items not linked to an ingredient",
+    "vendor": "Supplier",
+    "allVendors": "All suppliers",
+    "ingredient": "Ingredient",
+    "allIngredients": "All ingredients",
+    "flaggedOnly": "Only price increases",
+    "date": "Date",
+    "item": "Item",
+    "qty": "Qty",
+    "price": "Unit price",
+    "norm": "Per kg / L / pcs",
+    "vsPrev": "vs previous",
+    "vsMonth": "vs before month",
+    "flags": "Changes",
+    "empty": "No confirmed invoices in this period yet. Confirm an invoice to start your price history.",
+    "loadMore": "Load more",
+    "export": "Export CSV",
+    "prevPrice": "previous {price} on {date}"
+  },
+  "unmapped": {
+    "title": "Unmapped items",
+    "subtitle": "Link supplier items to your ingredients once; future invoices and recipes use the mapping automatically.",
+    "empty": "All supplier items are linked to ingredients.",
+    "item": "Supplier item",
+    "latest": "Latest price",
+    "purchases": "Purchases",
+    "map": "Link",
+    "ingredient": "Ingredient",
+    "choose": "Choose an ingredient…",
+    "suggested": "Suggested",
+    "createNew": "Create new ingredient",
+    "newName": "New ingredient name",
+    "unit": "Unit",
+    "packSize": "Pack size",
+    "packHelp": "Only needed when the description has no pack size (e.g. 5 kg, 10x1L, 30 buc).",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Linked {item} to {ingredient}."
+  },
+  "ingredients": {
+    "title": "Ingredients",
+    "subtitle": "Your canonical ingredients and their latest cost.",
+    "name": "Name",
+    "unit": "Unit",
+    "cost": "Latest cost",
+    "change": "Last change",
+    "items": "Supplier items",
+    "updated": "Updated",
+    "add": "Add ingredient",
+    "namePlaceholder": "e.g. Butter 82%",
+    "create": "Create",
+    "empty": "No ingredients yet. Create them here or while linking items.",
+    "rename": "Rename",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteConfirm": "Delete {name}? Its supplier items will be unlinked; price history is kept.",
+    "yes": "Yes",
+    "no": "No",
+    "back": "Ingredients",
+    "trend": "Price per {unit}",
+    "noHistory": "No purchases in this period.",
+    "mapped": "Linked supplier items",
+    "unlink": "Unlink",
+    "history": "Purchases",
+    "vendor": "Supplier",
+    "noItems": "No supplier items linked yet. Link them from the Unmapped items page."
+  },
+  "units": {
+    "kg": "kg",
+    "L": "L",
+    "pcs": "pcs"
   }
 }

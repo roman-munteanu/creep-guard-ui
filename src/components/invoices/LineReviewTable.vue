@@ -2,9 +2,11 @@
 import { BButton, BSpinner } from 'bootstrap-vue-next'
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import DeltaBadge from '@/components/common/DeltaBadge.vue'
+import FlagBadges from '@/components/common/FlagBadges.vue'
 import type { InvoiceLinePatch } from '@/types/api'
 import type { InvoiceLine, ValidationIssue } from '@/types/domain'
-import { formatAmount } from '@/utils/format'
+import { formatAmount, formatUnitPrice } from '@/utils/format'
 
 // Editable invoice lines. Cells with validation issues are highlighted with the message as tooltip.
 const props = defineProps<{
@@ -12,6 +14,9 @@ const props = defineProps<{
   issues: ValidationIssue[]
   editable: boolean
   busy?: boolean
+  /** Confirmed invoice: show normalized prices, deltas and flags. */
+  confirmed?: boolean
+  threshold?: number
 }>()
 const emit = defineEmits<{
   save: [lineNo: number, patch: InvoiceLinePatch]
@@ -84,12 +89,21 @@ defineExpose({ stopEditing: () => (editing.value = null) })
           <th class="text-end">{{ t('invoices.lines.price') }}</th>
           <th class="text-end">{{ t('invoices.lines.total') }}</th>
           <th class="text-end">{{ t('invoices.lines.vat') }}</th>
+          <template v-if="confirmed">
+            <th class="text-end">{{ t('invoices.lines.perUnit') }}</th>
+            <th class="text-end">{{ t('invoices.lines.vsPrev') }}</th>
+            <th class="text-end">{{ t('invoices.lines.vsMonth') }}</th>
+            <th>{{ t('invoices.lines.flags') }}</th>
+          </template>
           <th v-if="editable" />
         </tr>
       </thead>
       <tbody>
         <tr v-if="!lines.length">
-          <td :colspan="editable ? 9 : 8" class="text-center text-body-secondary py-4">
+          <td
+            :colspan="(editable ? 9 : 8) + (confirmed ? 4 : 0)"
+            class="text-center text-body-secondary py-4"
+          >
             {{ t('invoices.lines.empty') }}
           </td>
         </tr>
@@ -197,6 +211,22 @@ defineExpose({ stopEditing: () => (editing.value = null) })
               {{ num(line.line_total_net) }}
             </td>
             <td class="text-end tabular-nums small">{{ line.vat_rate ?? '' }}</td>
+            <template v-if="confirmed">
+              <td class="text-end tabular-nums" :data-test="`norm-${line.line_no}`">
+                {{
+                  line.norm_unit_price && line.norm_unit
+                    ? formatUnitPrice(line.norm_unit_price, line.currency ?? '', line.norm_unit)
+                    : '—'
+                }}
+              </td>
+              <td class="text-end" :data-test="`delta-${line.line_no}`">
+                <DeltaBadge :value="line.delta_vs_prev_pct" :threshold="threshold" />
+              </td>
+              <td class="text-end">
+                <DeltaBadge :value="line.delta_vs_prev_month_pct" :threshold="threshold" />
+              </td>
+              <td><FlagBadges :flags="line.flags" :backdated="line.is_backdated" /></td>
+            </template>
             <td v-if="editable" class="text-nowrap text-end">
               <template v-if="confirmDelete === line.line_no">
                 <span class="small me-1">{{
