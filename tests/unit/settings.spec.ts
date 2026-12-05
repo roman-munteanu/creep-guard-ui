@@ -60,4 +60,28 @@ describe('safeRedirect', () => {
     expect(safeRedirect(undefined)).toBeNull()
     expect(safeRedirect(['/items', '/x'])).toBe('/items')
   })
+
+  it('deletes the account only after typing DELETE', async () => {
+    const fetchMock = stubApi({
+      'GET /me': () => json(200, me()),
+      'DELETE /account': () => json(204),
+    })
+
+    const { wrapper, router } = await mountApp('/settings')
+    expect(wrapper.find('[data-test="export-items"]').attributes('href')).toBe(
+      '/api/items/export.csv',
+    )
+    const button = wrapper.find('[data-test="delete-account"]')
+    await wrapper.find('[data-test="delete-confirm"]').setValue('delete')
+    expect(button.attributes('disabled')).toBeDefined()
+
+    await wrapper.find('[data-test="delete-confirm"]').setValue('DELETE')
+    await wrapper.find('[data-test="delete-account"]').trigger('click')
+    await settle()
+
+    const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')
+    expect(JSON.parse(String(call![1]!.body))).toEqual({ confirm: 'DELETE' })
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(wrapper.find('[data-test="deleted-notice"]').exists()).toBe(true)
+  })
 })

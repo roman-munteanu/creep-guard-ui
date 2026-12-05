@@ -114,6 +114,15 @@ function changeEmail() {
     <div class="col-12 col-sm-10 col-md-7 col-lg-5">
       <div class="card shadow-sm">
         <div class="card-body p-4">
+          <BAlert
+            v-if="route.query.deleted === '1'"
+            :model-value="true"
+            variant="success"
+            class="small"
+            data-test="deleted-notice"
+          >
+            {{ t('auth.deleted') }}
+          </BAlert>
           <BAlert v-if="auth.error" :model-value="true" variant="warning" class="small">
             {{ t('auth.apiUnreachable', { message: auth.error.message }) }}
           </BAlert>

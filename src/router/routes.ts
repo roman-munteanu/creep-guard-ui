@@ -4,8 +4,6 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** i18n key of the page title (under "pages.*"). */
     titleKey?: string
-    /** Implementation step from the creep-guard-be README plan; shown by the placeholder page. */
-    plannedStep?: number
     /** Requires a logged-in user (see router/guards.ts). */
     requiresAuth?: boolean
     /** Only for logged-out users (the login page). */
@@ -15,7 +13,6 @@ declare module 'vue-router' {
 
 const AppLayout = () => import('@/layouts/AppLayout.vue')
 const PublicLayout = () => import('@/layouts/PublicLayout.vue')
-const Placeholder = () => import('@/views/PlaceholderView.vue')
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -122,8 +119,8 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'privacy',
         name: 'privacy',
-        component: Placeholder,
-        meta: { titleKey: 'pages.privacy', plannedStep: 6 },
+        component: () => import('@/views/public/PrivacyView.vue'),
+        meta: { titleKey: 'pages.privacy' },
       },
       {
         path: ':pathMatch(.*)*',

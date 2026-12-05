@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { BAlert, BSpinner } from 'bootstrap-vue-next'
+import { BAlert } from 'bootstrap-vue-next'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { listAlerts } from '@/api/recipes'
 import AlertCard from '@/components/recipes/AlertCard.vue'
 import type { Alert } from '@/types/domain'
+import LoadingBlock from '@/components/common/LoadingBlock.vue'
 
 const { t } = useI18n()
 const alerts = ref<Alert[]>([])
@@ -41,7 +42,7 @@ watch(range, load)
       </div>
     </div>
     <BAlert v-if="error" :model-value="true" variant="danger">{{ error }}</BAlert>
-    <div v-if="loading" class="text-center py-5"><BSpinner /></div>
+    <LoadingBlock v-if="loading" />
     <p v-else-if="!alerts.length" class="text-center text-body-secondary py-5" data-test="empty">
       {{ t('alerts.empty') }}
     </p>

@@ -8,6 +8,7 @@ import StatusBadge from '@/components/invoices/StatusBadge.vue'
 import type { InvoiceFilters } from '@/types/api'
 import type { Invoice, InvoiceStatus, Vendor } from '@/types/domain'
 import { formatMoney } from '@/utils/format'
+import LoadingRows from '@/components/common/LoadingRows.vue'
 
 const STATUSES: InvoiceStatus[] = [
   'NEEDS_REVIEW',
@@ -181,6 +182,7 @@ const hasFilters = () => Object.values(filters).some(Boolean)
                 </span>
               </td>
             </tr>
+            <LoadingRows v-if="!invoices.length && loading" :cols="6" />
             <tr v-if="!invoices.length && !loading">
               <td colspan="6" class="text-center text-body-secondary py-5" data-test="empty">
                 {{ hasFilters() ? t('invoices.list.emptyFiltered') : t('invoices.list.empty') }}

@@ -26,13 +26,6 @@ describe('routes', () => {
       if (r.meta?.titleKey) expect(lookup(r.meta.titleKey), r.meta.titleKey).toBeTypeOf('string')
     }
   })
-
-  it('placeholder pages declare an MVP step (2–6)', () => {
-    for (const r of all.filter((r) => r.meta?.plannedStep !== undefined)) {
-      expect(r.meta!.plannedStep).toBeGreaterThanOrEqual(2)
-      expect(r.meta!.plannedStep).toBeLessThanOrEqual(6)
-    }
-  })
 })
 
 describe('en.json', () => {

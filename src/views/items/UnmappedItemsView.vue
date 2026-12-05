@@ -7,6 +7,7 @@ import { detailString } from '@/api/errors'
 import type { Ingredient, VendorSku } from '@/types/domain'
 import { formatUnitPrice } from '@/utils/format'
 import { rankIngredients } from '@/utils/match'
+import LoadingBlock from '@/components/common/LoadingBlock.vue'
 
 // Inbox of supplier items without an ingredient. Linking is done once per item.
 const { t, d } = useI18n()
@@ -105,7 +106,7 @@ const day = (s?: string) => (s ? d(new Date(`${s}T00:00:00`)) : '')
       success
     }}</BAlert>
 
-    <div v-if="loading" class="text-center py-5"><BSpinner /></div>
+    <LoadingBlock v-if="loading" />
     <p
       v-else-if="!skus.length && !error"
       class="text-center text-body-secondary py-5"

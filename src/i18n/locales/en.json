@@ -36,11 +36,6 @@
     "settings": "Settings",
     "notFound": "Page not found"
   },
-  "placeholder": {
-    "plannedStep": "Planned for Step {step}",
-    "description": "This page is part of the MVP plan and will be implemented in Step {step}.",
-    "backToDashboard": "Back to dashboard"
-  },
   "dashboard": {
     "welcome": "Welcome, {name}",
     "welcomeAnonymous": "Welcome",
@@ -103,7 +98,8 @@
       "network_error": "Cannot reach the server. Check your connection and try again.",
       "unknown": "Something went wrong. Please try again."
     },
-    "apiUnreachable": "The server is not reachable right now: {message}"
+    "apiUnreachable": "The server is not reachable right now: {message}",
+    "deleted": "Your account and all its data were deleted."
   },
   "onboarding": {
     "title": "Welcome to CreepGuard",
@@ -128,7 +124,6 @@
     "loginEmail": "Login email",
     "plan": "Plan",
     "planTrial": "Free trial · {used} of {limit} free invoices used",
-    "dataNote": "Data export and account deletion will be available here soon.",
     "save": "Save settings",
     "saved": "Settings saved.",
     "saveFailed": "Could not save settings: {message}",
@@ -136,7 +131,16 @@
     "foodCost": "Food-cost colours",
     "foodCostTarget": "Target (green below)",
     "foodCostMax": "Limit (red above)",
-    "foodCostHelp": "Dishes between the two values are shown in amber."
+    "foodCostHelp": "Dishes between the two values are shown in amber.",
+    "data": "Your data",
+    "exportAll": "Download all data (JSON)",
+    "exportItems": "Download price history (CSV)",
+    "dataHelp": "A copy of everything CreepGuard stores for your business.",
+    "deleteTitle": "Delete account",
+    "deleteHelp": "Permanently deletes your account, invoices, price history, ingredients and recipes. This can't be undone.",
+    "deleteType": "Type DELETE to confirm",
+    "deleteButton": "Delete my account",
+    "deleteFailed": "Could not delete the account: {message}"
   },
   "invoices": {
     "status": {
@@ -429,5 +433,34 @@
     "emailOff": "Email alerts are off",
     "emailFailed": "Email failed",
     "pack": "pack {old} → {new}"
+  },
+  "privacy": {
+    "title": "Privacy notice",
+    "updated": "Pilot version, December 2026",
+    "back": "Back",
+    "what": {
+      "title": "What we store",
+      "text": "Your email address (to log in), your business settings, the supplier invoices you upload and the data read from them (suppliers, items, quantities, prices), your ingredients and recipes, and the price alerts we send you."
+    },
+    "files": {
+      "title": "Invoice files",
+      "text": "Uploaded files are kept only until the invoice is confirmed, so it can be re-read if needed, and are deleted automatically after 14 days at the latest. The extracted prices stay in your price history."
+    },
+    "use": {
+      "title": "How we use it",
+      "text": "Only to provide CreepGuard to you: building your price history, calculating food cost and emailing your login codes and price alerts. We don't sell or share your data and don't use it for advertising."
+    },
+    "processors": {
+      "title": "Where it is stored",
+      "text": "On Amazon Web Services in Frankfurt (EU, eu-central-1). Emails are sent with Amazon SES."
+    },
+    "rights": {
+      "title": "Your rights",
+      "text": "In Settings you can download all your data (JSON, or your price history as CSV) and delete your account. Deleting removes your data permanently, including any invoice files still stored."
+    },
+    "contact": {
+      "title": "Contact",
+      "text": "Questions about your data: reply to any email from CreepGuard."
+    }
   }
 }

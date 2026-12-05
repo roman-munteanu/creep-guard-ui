@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BAlert, BButton, BSpinner } from 'bootstrap-vue-next'
+import { BAlert, BButton } from 'bootstrap-vue-next'
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -11,6 +11,7 @@ import {
 import DeltaBadge from '@/components/common/DeltaBadge.vue'
 import type { Ingredient } from '@/types/domain'
 import { formatUnitPrice } from '@/utils/format'
+import LoadingBlock from '@/components/common/LoadingBlock.vue'
 
 const { t, d } = useI18n()
 
@@ -102,7 +103,7 @@ const day = (s?: string) => (s ? d(new Date(`${s}T00:00:00`)) : '')
     </form>
 
     <BAlert v-if="error" :model-value="true" variant="danger" data-test="error">{{ error }}</BAlert>
-    <div v-if="loading" class="text-center py-5"><BSpinner /></div>
+    <LoadingBlock v-if="loading" />
 
     <div v-else class="card shadow-sm">
       <div class="table-responsive">

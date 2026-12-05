@@ -9,6 +9,7 @@ import { createRecipe, deleteRecipe, getRecipe, updateRecipe } from '@/api/recip
 import FoodCostBadge from '@/components/recipes/FoodCostBadge.vue'
 import type { Ingredient } from '@/types/domain'
 import { formatAmount, formatMoney, formatUnitPrice } from '@/utils/format'
+import LoadingBlock from '@/components/common/LoadingBlock.vue'
 
 // Recipe editor with a live cost breakdown (same formula as the API: qty / yield × unit cost).
 const { t } = useI18n()
@@ -143,7 +144,7 @@ const invalid = (field: string) => errorField.value === field
       <BAlert v-if="message" :model-value="true" :variant="message.variant" data-test="message">{{
         message.text
       }}</BAlert>
-      <div v-if="loading" class="text-center py-5"><BSpinner /></div>
+      <LoadingBlock v-if="loading" />
 
       <form v-else novalidate @submit.prevent="save">
         <div class="card shadow-sm mb-4">

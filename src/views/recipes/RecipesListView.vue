@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { BAlert, BSpinner } from 'bootstrap-vue-next'
+import { BAlert } from 'bootstrap-vue-next'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { listRecipes } from '@/api/recipes'
 import FoodCostBadge from '@/components/recipes/FoodCostBadge.vue'
 import type { Recipe } from '@/types/domain'
 import { formatMoney } from '@/utils/format'
+import LoadingBlock from '@/components/common/LoadingBlock.vue'
 
 const { t } = useI18n()
 const recipes = ref<Recipe[]>([])
@@ -34,7 +35,7 @@ onMounted(async () => {
     <p class="text-body-secondary small">{{ t('recipes.subtitle') }}</p>
 
     <BAlert v-if="error" :model-value="true" variant="danger">{{ error }}</BAlert>
-    <div v-if="loading" class="text-center py-5"><BSpinner /></div>
+    <LoadingBlock v-if="loading" />
     <div v-else class="card shadow-sm">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" data-test="recipes-table">

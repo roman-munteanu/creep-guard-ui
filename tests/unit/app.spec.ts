@@ -68,13 +68,13 @@ describe('app shell', () => {
     expect(router.currentRoute.value.name).toBe('dashboard') // skipped for this session
   })
 
-  it('renders placeholder pages with their planned step', async () => {
+  it('renders the privacy notice', async () => {
     stubApi({ 'GET /me': () => json(200, me()) })
 
     const { wrapper } = await mountApp('/privacy')
 
     expect(wrapper.text()).toContain('Privacy notice')
-    expect(wrapper.text()).toContain('Planned for Step 6')
+    expect(wrapper.text()).toContain('deleted automatically after 14 days')
   })
 
   it('renders 404 for unknown paths', async () => {

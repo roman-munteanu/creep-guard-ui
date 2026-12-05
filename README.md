@@ -99,7 +99,7 @@ MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing a
 | `/recipes` | **Recipes** | Dishes with menu price, portion cost and **food-cost %** colour bands: green < 30%, amber 30–35%, red > 35% (configurable in Settings). Sortable by food-cost %. |
 | `/recipes/new`, `/recipes/:id` | **Recipe editor** | Dish name, menu price (gross) and VAT rate, then ingredient rows (ingredient, quantity per portion, unit, yield %). Shows a **live cost breakdown** per row, the total portion cost and the food-cost %, plus a small history of how this dish's food cost changed over time. |
 | `/alerts` | **Alerts** | Log of every price-creep alert (date, vendor, invoice, flagged items, affected dishes, whether the email was sent), filterable by date range and vendor. |
-| `/settings` | **Settings / Profile** | Business name, alert recipient email, currency, language, **alert threshold %**, *email alerts on/off*, *detect pack shrinkage on/off*, food-cost colour-band limits. Account section: email (read-only), **export data** (CSV), **delete account**, log out. |
+| `/settings` | **Settings / Profile** | Business name, alert recipient email, currency, language, **alert threshold %**, *email alerts on/off*, *detect pack shrinkage on/off*, food-cost colour-band limits. Account section: email (read-only), log out. **Your data** (Step 6): download all data (JSON) and the price history (CSV); **delete account** after typing DELETE (redirects to login with a confirmation notice). |
 | `/billing` *(Step 10)* | **Billing** | Current plan and status, free-trial usage ("3 of 5 free invoices used") or the monthly quota bar, upgrade (Paddle overlay checkout), and a "Manage subscription" button that opens the Paddle customer portal (update card, cancel, download receipts). Also shows banners when the free invoices are used up, payment is past due, or the quota is reached. |
 
 #### Shared layout
@@ -173,7 +173,8 @@ creep-guard-ui/
     │   ├── me.ts                  # getMe, updateMe
     │   ├── errors.ts              # helpers for ApiError details (retry_after_seconds, remaining_attempts, field)
     │   ├── invoices.ts            # [Step 3] requestUpload + uploadFile (XHR to S3, progress), list, get, header/line edits, mapping, reprocess, delete, vendors
-    │   ├── items.ts               # item history, export
+    │   ├── account.ts             # [Step 6] export URLs (JSON, items CSV), delete account
+    │   ├── items.ts               # item history
     │   ├── catalog.ts             # vendors, csv profiles, skus, ingredients
     │   ├── recipes.ts
     │   ├── alerts.ts · dashboard.ts · settings.ts
@@ -195,7 +196,7 @@ creep-guard-ui/
     │   ├── auth/                  # LoginView, OnboardingView
     │   ├── DashboardView.vue
     │   ├── invoices/              # InvoicesListView, InvoiceUploadView, InvoiceDetailView
-    │   ├── items/                 # [Step 4] ItemHistoryView (filters, CSV export), UnmappedItemsView (inline linking)
+    │   ├── items/                 # [Step 4] ItemHistoryView (filters, server-side CSV export from Step 6), UnmappedItemsView (inline linking)
     │   ├── ingredients/           # [Step 4] IngredientsListView, IngredientDetailView (trend chart, linked items)
     │   ├── recipes/               # [Step 5] RecipesListView, RecipeEditorView (live cost breakdown)
     │   ├── AlertsView.vue
@@ -203,7 +204,7 @@ creep-guard-ui/
     │   └── BillingView.vue        # (Step 10)
     ├── components/
     │   ├── settings/              # [Step 2] BusinessFields (shared by Onboarding and Settings)
-    │   ├── common/                # [Step 4] DeltaBadge, FlagBadges · later: DateRangePicker, EmptyState, LanguageSwitcher (Step 9)
+    │   ├── common/                # [Step 4] DeltaBadge, FlagBadges · [Step 6] LoadingRows, LoadingBlock (skeletons) · later: DateRangePicker, EmptyState, LanguageSwitcher (Step 9)
     │   ├── invoices/              # [Step 3] StatusBadge, FileDropzone, LineReviewTable (inline edit), ColumnMappingPanel
     │   ├── catalog/               # (item linking is inline in UnmappedItemsView)
     │   ├── recipes/               # [Step 5] FoodCostBadge (Settings colour bands), AlertCard

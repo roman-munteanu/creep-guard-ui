@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import BusinessFields from '@/components/settings/BusinessFields.vue'
 import { useSettingsForm } from '@/composables/useSettingsForm'
+import { accountExportUrl, deleteAccount, itemsCsvUrl } from '@/api/account'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
@@ -39,6 +40,24 @@ async function submit() {
       variant: 'danger',
       text: t('settings.saveFailed', { message: (err as Error).message }),
     }
+  }
+}
+
+const deleteConfirm = ref('')
+const deleting = ref(false)
+const deleteError = ref('')
+
+async function removeAccount() {
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await deleteAccount()
+    auth.clear()
+    await router.replace({ name: 'login', query: { deleted: '1' } })
+  } catch (err) {
+    deleteError.value = t('settings.deleteFailed', { message: (err as Error).message })
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -178,12 +197,76 @@ async function logout() {
               <template v-else>{{ auth.tenant?.plan }}</template>
             </dd>
           </dl>
-          <p class="small text-body-secondary mt-3 mb-3">{{ t('settings.dataNote') }}</p>
-          <BButton variant="outline-secondary" size="sm" data-test="logout" @click="logout">
+          <BButton
+            variant="outline-secondary"
+            size="sm"
+            class="mt-3"
+            data-test="logout"
+            @click="logout"
+          >
             <i class="bi bi-box-arrow-right me-1" aria-hidden="true" />{{ t('settings.logout') }}
           </BButton>
         </div>
       </div>
+
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-body fw-semibold">{{ t('settings.data') }}</div>
+        <div class="card-body">
+          <p class="small text-body-secondary">{{ t('settings.dataHelp') }}</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a
+              :href="accountExportUrl()"
+              class="btn btn-sm btn-outline-primary"
+              download
+              data-test="export-all"
+            >
+              <i class="bi bi-download me-1" aria-hidden="true" />{{ t('settings.exportAll') }}
+            </a>
+            <a
+              :href="itemsCsvUrl()"
+              class="btn btn-sm btn-outline-primary"
+              download
+              data-test="export-items"
+            >
+              <i class="bi bi-filetype-csv me-1" aria-hidden="true" />{{
+                t('settings.exportItems')
+              }}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-danger-subtle shadow-sm mb-5">
+        <div class="card-header bg-danger-subtle fw-semibold">{{ t('settings.deleteTitle') }}</div>
+        <form class="card-body" novalidate @submit.prevent="removeAccount">
+          <p class="small">{{ t('settings.deleteHelp') }}</p>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input
+              v-model="deleteConfirm"
+              class="form-control form-control-sm delete-input"
+              :placeholder="t('settings.deleteType')"
+              autocomplete="off"
+              data-test="delete-confirm"
+            />
+            <BButton
+              type="submit"
+              size="sm"
+              variant="danger"
+              :disabled="deleteConfirm !== 'DELETE' || deleting"
+              data-test="delete-account"
+            >
+              <BSpinner v-if="deleting" small class="me-1" />{{ t('settings.deleteButton') }}
+            </BButton>
+          </div>
+          <p v-if="deleteError" class="small text-danger mt-2 mb-0">{{ deleteError }}</p>
+        </form>
+      </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.delete-input {
+  max-width: 14rem;
+}
+</style>

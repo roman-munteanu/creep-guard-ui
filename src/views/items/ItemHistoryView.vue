@@ -3,6 +3,7 @@ import { BAlert, BButton, BSpinner } from 'bootstrap-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { itemsCsvUrl } from '@/api/account'
 import { listIngredients, listItems, listSkus } from '@/api/catalog'
 import { listVendors } from '@/api/invoices'
 import DeltaBadge from '@/components/common/DeltaBadge.vue'
@@ -12,6 +13,7 @@ import type { ItemFilters } from '@/types/api'
 import type { Ingredient, InvoiceLine, Vendor } from '@/types/domain'
 import { presetRange, type RangePreset } from '@/utils/dates'
 import { formatAmount, formatUnitPrice } from '@/utils/format'
+import LoadingRows from '@/components/common/LoadingRows.vue'
 
 // The longitudinal price database: every confirmed line, filterable by date, supplier,
 // ingredient and "price increases only".
@@ -87,45 +89,8 @@ function applyPreset(p: RangePreset) {
 
 const day = (s?: string) => (s ? d(new Date(`${s}T00:00:00`)) : '')
 
-function exportCsv() {
-  const header = [
-    'date',
-    'supplier',
-    'invoice',
-    'item',
-    'qty',
-    'unit',
-    'unit_price_net',
-    'norm_price',
-    'norm_unit',
-    'delta_vs_prev_pct',
-    'delta_vs_month_pct',
-    'flags',
-  ]
-  const rows = items.value.map((l) => [
-    l.invoice_date,
-    l.vendor_name,
-    l.invoice_number,
-    l.raw_desc,
-    l.qty,
-    l.unit,
-    l.unit_price_net,
-    l.norm_unit_price,
-    l.norm_unit,
-    l.delta_vs_prev_pct,
-    l.delta_vs_prev_month_pct,
-    (l.flags ?? []).join(' '),
-  ])
-  const csv = [header, ...rows]
-    .map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';'))
-    .join('\n')
-  const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'creepguard-items.csv'
-  a.click()
-  URL.revokeObjectURL(url)
-}
+// Server-side export of the full filtered history (not only the loaded pages).
+const exportHref = computed(() => itemsCsvUrl(query() as Record<string, string | boolean>))
 </script>
 
 <template>
@@ -270,6 +235,7 @@ function exportCsv() {
               </td>
               <td><FlagBadges :flags="l.flags" :backdated="l.is_backdated" /></td>
             </tr>
+            <LoadingRows v-if="!items.length && loading" :cols="8" />
             <tr v-if="!items.length && !loading">
               <td colspan="8" class="text-center text-body-secondary py-5" data-test="empty">
                 {{ t('items.empty') }}
@@ -281,9 +247,15 @@ function exportCsv() {
     </div>
 
     <div class="d-flex justify-content-between align-items-center mt-3">
-      <BButton v-if="items.length" variant="link" size="sm" data-test="export" @click="exportCsv">
+      <a
+        v-if="items.length"
+        :href="exportHref"
+        class="btn btn-link btn-sm"
+        download
+        data-test="export"
+      >
         <i class="bi bi-download me-1" aria-hidden="true" />{{ t('items.export') }}
-      </BButton>
+      </a>
       <span />
       <BSpinner v-if="loading" small />
       <BButton v-else-if="cursor" variant="outline-secondary" size="sm" @click="load(true)">{{
