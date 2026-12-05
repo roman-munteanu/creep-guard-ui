@@ -43,6 +43,9 @@ export interface Tenant {
   subscription_status: string
   trial_invoice_limit: number
   trial_invoices_used: number
+  /** Food-cost colour bands: green below target, amber up to max, red above. */
+  food_cost_target_pct: DecimalString
+  food_cost_max_pct: DecimalString
   created_at: IsoDateTime
 }
 
@@ -101,19 +104,34 @@ export interface Ingredient {
 export interface RecipeIngredient {
   ingredient_id: string
   qty: DecimalString
+  /** Any unit of the ingredient's dimension (g for a kg ingredient). */
   unit: Unit
+  /** Usable share after trimming; 100 = no loss. */
   yield_pct: DecimalString
 }
 
+export interface CostRow {
+  ingredient_id: string
+  name: string
+  unit_cost: DecimalString | null
+  unit: Unit
+  cost: DecimalString | null
+}
+
+/** A dish; food cost is computed by the API from the ingredients' latest costs. */
 export interface Recipe {
   recipe_id: string
   name: string
   menu_price_gross: DecimalString
   vat_rate: DecimalString
   ingredients: RecipeIngredient[]
-  portion_cost: DecimalString
-  food_cost_pct: DecimalString
+  created_at: IsoDateTime
   updated_at: IsoDateTime
+  portion_cost: DecimalString
+  menu_price_net: DecimalString
+  food_cost_pct: DecimalString | null
+  rows: CostRow[]
+  missing_costs: boolean
 }
 
 export interface ValidationIssue {
@@ -204,10 +222,39 @@ export interface InvoiceLine {
   confirmed_at?: IsoDateTime
 }
 
+export interface AlertItem {
+  sku_key: string
+  raw_desc: string
+  ingredient_id?: string
+  old_norm_price: DecimalString | null
+  new_norm_price: DecimalString | null
+  unit: Unit
+  delta_pct: DecimalString | null
+  delta_vs_month_pct?: DecimalString
+  old_pack?: PackSize
+  new_pack?: PackSize
+  flags: Flag[]
+}
+
+export interface AlertRecipe {
+  recipe_id: string
+  name: string
+  old_food_cost_pct: DecimalString
+  new_food_cost_pct: DecimalString
+}
+
+/** Price alert of one confirmed invoice (also emailed when alerts are on). */
 export interface Alert {
   alert_id: string
   invoice_id: string
-  vendor: string
+  invoice_number: string
+  invoice_date: IsoDate
+  vendor_name: string
+  currency: string
+  items: AlertItem[]
+  recipes: AlertRecipe[]
+  email_to?: string
   email_sent: boolean
+  email_error?: string
   created_at: IsoDateTime
 }

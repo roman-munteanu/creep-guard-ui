@@ -1,9 +1,11 @@
 import type {
+  Alert,
   ColumnMapping,
   DecimalString,
   Flag,
   Ingredient,
   Invoice,
+  Recipe,
   InvoiceLine,
   IsoDate,
   Tenant,
@@ -49,6 +51,8 @@ export interface SettingsPatch {
   email_alerts_enabled?: boolean
   track_pack_shrink?: boolean
   alert_email?: string
+  food_cost_target_pct?: DecimalString
+  food_cost_max_pct?: DecimalString
 }
 
 /** Currencies accepted by the backend (account.SupportedCurrencies). */
@@ -169,4 +173,25 @@ export interface IngredientHistory {
   ingredient: Ingredient
   series: PriceSeries[]
   skus: VendorSku[]
+}
+
+/** POST/PUT /api/recipes body. */
+export interface RecipeInput {
+  name: string
+  menu_price_gross: string
+  vat_rate: string
+  ingredients: { ingredient_id: string; qty: string; unit: string; yield_pct: string }[]
+}
+
+/** GET /api/dashboard */
+export interface Dashboard {
+  counts: {
+    invoices_this_month: number
+    needs_review: number
+    unmapped_items: number
+    alerts_this_month: number
+  }
+  recent_alerts: Alert[]
+  movers: InvoiceLine[]
+  worst_recipes: Recipe[]
 }

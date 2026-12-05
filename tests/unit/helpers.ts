@@ -35,10 +35,19 @@ export const unauthorized = () =>
   json(401, { error: { code: 'unauthorized', message: 'Please log in.' } })
 
 /** Routes fetch calls by "METHOD /path" to handlers; unknown calls fail the test loudly. */
+export const emptyDashboard = () =>
+  json(200, {
+    counts: { invoices_this_month: 0, needs_review: 0, unmapped_items: 0, alerts_this_month: 0 },
+    recent_alerts: [],
+    movers: [],
+    worst_recipes: [],
+  })
+
 export function stubApi(handlers: Record<string, (body: unknown) => Response>) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${url.replace(/^\/api/, '').split('?')[0]}`
-    const handler = handlers[key]
+    // The dashboard is the landing page after login; most tests don't care about its data.
+    const handler = handlers[key] ?? (key === 'GET /dashboard' ? emptyDashboard : undefined)
     if (!handler) throw new Error(`unexpected request ${key}`)
     return handler(init?.body ? JSON.parse(String(init.body)) : undefined)
   })

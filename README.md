@@ -197,7 +197,7 @@ creep-guard-ui/
     │   ├── invoices/              # InvoicesListView, InvoiceUploadView, InvoiceDetailView
     │   ├── items/                 # [Step 4] ItemHistoryView (filters, CSV export), UnmappedItemsView (inline linking)
     │   ├── ingredients/           # [Step 4] IngredientsListView, IngredientDetailView (trend chart, linked items)
-    │   ├── recipes/               # RecipesListView, RecipeEditorView
+    │   ├── recipes/               # [Step 5] RecipesListView, RecipeEditorView (live cost breakdown)
     │   ├── AlertsView.vue
     │   ├── SettingsView.vue
     │   └── BillingView.vue        # (Step 10)
@@ -206,7 +206,7 @@ creep-guard-ui/
     │   ├── common/                # [Step 4] DeltaBadge, FlagBadges · later: DateRangePicker, EmptyState, LanguageSwitcher (Step 9)
     │   ├── invoices/              # [Step 3] StatusBadge, FileDropzone, LineReviewTable (inline edit), ColumnMappingPanel
     │   ├── catalog/               # (item linking is inline in UnmappedItemsView)
-    │   ├── recipes/               # RecipeIngredientRow, CostBreakdown, FoodCostBadge
+    │   ├── recipes/               # [Step 5] FoodCostBadge (Settings colour bands), AlertCard
     │   ├── charts/                # [Step 4] PriceTrendChart (Chart.js, lazy-loaded with the ingredient page) · FoodCostHistoryChart (Step 5)
     │   └── billing/               # PlanCard, QuotaBar (Step 10)
     ├── i18n/

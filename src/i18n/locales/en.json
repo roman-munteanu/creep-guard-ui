@@ -52,7 +52,22 @@
       "upload": "Upload CSV, XLSX or text-PDF invoices and review the extracted lines.",
       "items": "Browse every purchased item over time and spot price changes.",
       "recipes": "Track food-cost % per dish as ingredient prices move."
-    }
+    },
+    "counts": {
+      "invoices": "Invoices this month",
+      "review": "Need review",
+      "unmapped": "Unlinked items",
+      "alerts": "Alerts this month"
+    },
+    "recentAlerts": "Recent alerts",
+    "noAlerts": "No price alerts yet.",
+    "viewAll": "View all",
+    "movers": "Biggest price changes (last 31 days)",
+    "noMovers": "No price changes yet: confirm at least two invoices from a supplier.",
+    "worstRecipes": "Highest food cost",
+    "noRecipes": "No recipes yet.",
+    "addRecipe": "Add a recipe",
+    "items": "{n} items"
   },
   "notFound": {
     "message": "The page you are looking for does not exist.",
@@ -117,7 +132,11 @@
     "save": "Save settings",
     "saved": "Settings saved.",
     "saveFailed": "Could not save settings: {message}",
-    "logout": "Log out"
+    "logout": "Log out",
+    "foodCost": "Food-cost colours",
+    "foodCostTarget": "Target (green below)",
+    "foodCostMax": "Limit (red above)",
+    "foodCostHelp": "Dishes between the two values are shown in amber."
   },
   "invoices": {
     "status": {
@@ -357,5 +376,58 @@
     "kg": "kg",
     "L": "L",
     "pcs": "pcs"
+  },
+  "recipes": {
+    "title": "Recipes",
+    "subtitle": "Food cost per dish, from your latest ingredient prices.",
+    "new": "New recipe",
+    "name": "Dish",
+    "menuPrice": "Menu price",
+    "portionCost": "Portion cost",
+    "foodCost": "Food cost",
+    "empty": "No recipes yet. Add your best-selling dishes to see how price changes affect your margins.",
+    "missing": "Some ingredients have no price yet",
+    "editor": {
+      "titleNew": "New recipe",
+      "titleEdit": "Edit recipe",
+      "back": "Recipes",
+      "name": "Dish name",
+      "namePlaceholder": "e.g. Garlic Butter Chicken",
+      "menuGross": "Menu price (incl. VAT)",
+      "vat": "VAT %",
+      "menuNet": "Menu price net of VAT",
+      "ingredients": "Ingredients per portion",
+      "ingredient": "Ingredient",
+      "choose": "Choose…",
+      "qty": "Qty",
+      "unit": "Unit",
+      "yield": "Yield %",
+      "yieldHelp": "Usable share after trimming (e.g. 85 for chicken thighs). 100 = no loss.",
+      "unitCost": "Unit cost",
+      "cost": "Cost",
+      "noCost": "no price yet",
+      "addRow": "Add ingredient",
+      "remove": "Remove",
+      "total": "Portion cost",
+      "foodCost": "Food cost",
+      "save": "Save recipe",
+      "saved": "Recipe saved.",
+      "delete": "Delete recipe",
+      "deleteConfirm": "Delete this recipe?",
+      "yes": "Yes",
+      "no": "No",
+      "noIngredients": "Create ingredients first (Ingredients page, or link items in Unmapped items)."
+    }
+  },
+  "alerts": {
+    "title": "Alerts",
+    "subtitle": "Price increases and smaller packs found on confirmed invoices.",
+    "empty": "No alerts yet. Alerts appear when a confirmed invoice has items above your threshold.",
+    "invoice": "Invoice",
+    "dishes": "Affected dishes",
+    "emailSent": "Emailed to {email}",
+    "emailOff": "Email alerts are off",
+    "emailFailed": "Email failed",
+    "pack": "pack {old} → {new}"
   }
 }

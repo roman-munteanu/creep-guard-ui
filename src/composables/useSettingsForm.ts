@@ -15,6 +15,8 @@ export function useSettingsForm() {
     threshold: tenant?.alert_threshold_pct ?? '3',
     emailAlertsEnabled: tenant?.email_alerts_enabled ?? true,
     trackPackShrink: tenant?.track_pack_shrink ?? true,
+    foodCostTarget: tenant?.food_cost_target_pct ?? '30',
+    foodCostMax: tenant?.food_cost_max_pct ?? '35',
     alertEmail: tenant?.alert_email ?? auth.user?.email ?? '',
   })
   const fieldErrors = ref<Record<string, string>>({})

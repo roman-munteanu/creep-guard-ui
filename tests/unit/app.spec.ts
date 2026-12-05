@@ -41,6 +41,19 @@ describe('app shell', () => {
     stubApi({
       'GET /me': () => json(200, me('')),
       'PUT /me': (body) => json(200, { ...me((body as { business_name: string }).business_name) }),
+      'GET /recipes': () => json(200, { items: [] }),
+      'GET /dashboard': () =>
+        json(200, {
+          counts: {
+            invoices_this_month: 0,
+            needs_review: 0,
+            unmapped_items: 0,
+            alerts_this_month: 0,
+          },
+          recent_alerts: [],
+          movers: [],
+          worst_recipes: [],
+        }),
     })
 
     const { wrapper, router } = await mountApp('/recipes')
@@ -58,10 +71,10 @@ describe('app shell', () => {
   it('renders placeholder pages with their planned step', async () => {
     stubApi({ 'GET /me': () => json(200, me()) })
 
-    const { wrapper } = await mountApp('/recipes')
+    const { wrapper } = await mountApp('/privacy')
 
-    expect(wrapper.text()).toContain('Recipes')
-    expect(wrapper.text()).toContain('Planned for Step 5')
+    expect(wrapper.text()).toContain('Privacy notice')
+    expect(wrapper.text()).toContain('Planned for Step 6')
   })
 
   it('renders 404 for unknown paths', async () => {

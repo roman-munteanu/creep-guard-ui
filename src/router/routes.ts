@@ -17,16 +17,6 @@ const AppLayout = () => import('@/layouts/AppLayout.vue')
 const PublicLayout = () => import('@/layouts/PublicLayout.vue')
 const Placeholder = () => import('@/views/PlaceholderView.vue')
 
-/** A page that is not built yet: renders PlaceholderView with its planned step. */
-function planned(path: string, name: string, titleKey: string, step: number): RouteRecordRaw {
-  return {
-    path,
-    name,
-    component: Placeholder,
-    meta: { titleKey, plannedStep: step, requiresAuth: true },
-  }
-}
-
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -93,10 +83,30 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ingredients/IngredientDetailView.vue'),
         meta: { titleKey: 'pages.ingredientDetail', requiresAuth: true },
       },
-      planned('recipes', 'recipes', 'pages.recipes', 5),
-      planned('recipes/new', 'recipe-new', 'pages.recipeNew', 5),
-      planned('recipes/:id', 'recipe-edit', 'pages.recipeEdit', 5),
-      planned('alerts', 'alerts', 'pages.alerts', 5),
+      {
+        path: 'recipes',
+        name: 'recipes',
+        component: () => import('@/views/recipes/RecipesListView.vue'),
+        meta: { titleKey: 'pages.recipes', requiresAuth: true },
+      },
+      {
+        path: 'recipes/new',
+        name: 'recipe-new',
+        component: () => import('@/views/recipes/RecipeEditorView.vue'),
+        meta: { titleKey: 'pages.recipeNew', requiresAuth: true },
+      },
+      {
+        path: 'recipes/:id',
+        name: 'recipe-edit',
+        component: () => import('@/views/recipes/RecipeEditorView.vue'),
+        meta: { titleKey: 'pages.recipeEdit', requiresAuth: true },
+      },
+      {
+        path: 'alerts',
+        name: 'alerts',
+        component: () => import('@/views/AlertsView.vue'),
+        meta: { titleKey: 'pages.alerts', requiresAuth: true },
+      },
     ],
   },
   {

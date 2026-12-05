@@ -30,6 +30,8 @@ async function submit() {
       email_alerts_enabled: form.emailAlertsEnabled,
       track_pack_shrink: form.trackPackShrink,
       alert_email: form.alertEmail || auth.user?.email,
+      food_cost_target_pct: String(form.foodCostTarget),
+      food_cost_max_pct: String(form.foodCostMax),
     })
     if (ok) status.value = { variant: 'success', text: t('settings.saved') }
   } catch (err) {
@@ -110,6 +112,48 @@ async function logout() {
               {{ fieldErrors.alert_email }}
             </div>
             <div v-else class="form-text">{{ t('settings.alertEmailHelp') }}</div>
+          </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+          <div class="card-header bg-body fw-semibold">{{ t('settings.foodCost') }}</div>
+          <div class="card-body row g-3">
+            <div class="col-sm-6">
+              <label for="fc-target" class="form-label">{{ t('settings.foodCostTarget') }}</label>
+              <div class="input-group">
+                <input
+                  id="fc-target"
+                  v-model="form.foodCostTarget"
+                  type="number"
+                  step="1"
+                  min="5"
+                  max="95"
+                  class="form-control"
+                  :class="{ 'is-invalid': fieldErrors.food_cost_target_pct }"
+                />
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <label for="fc-max" class="form-label">{{ t('settings.foodCostMax') }}</label>
+              <div class="input-group has-validation">
+                <input
+                  id="fc-max"
+                  v-model="form.foodCostMax"
+                  type="number"
+                  step="1"
+                  min="5"
+                  max="95"
+                  class="form-control"
+                  :class="{ 'is-invalid': fieldErrors.food_cost_max_pct }"
+                />
+                <span class="input-group-text">%</span>
+                <div v-if="fieldErrors.food_cost_max_pct" class="invalid-feedback">
+                  {{ fieldErrors.food_cost_max_pct }}
+                </div>
+              </div>
+            </div>
+            <div class="col-12 form-text mt-1">{{ t('settings.foodCostHelp') }}</div>
           </div>
         </div>
 
