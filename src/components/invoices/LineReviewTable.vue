@@ -69,6 +69,10 @@ function startEdit(line: InvoiceLine) {
   })
 }
 
+function unsure(line: InvoiceLine): boolean {
+  return props.issues.some((i) => i.line_no === line.line_no && i.code === 'low_confidence')
+}
+
 function save(line: InvoiceLine) {
   emit('save', line.line_no, { ...draft })
 }
@@ -182,7 +186,14 @@ defineExpose({ stopEditing: () => (editing.value = null) })
           >
             <td class="text-body-secondary">{{ line.line_no }}</td>
             <td class="small text-body-secondary text-nowrap">{{ line.vendor_sku }}</td>
-            <td :title="cellIssue(line, 'raw_desc')">{{ line.raw_desc || '—' }}</td>
+            <td :title="cellIssue(line, 'raw_desc') ?? cellIssue(line, '')">
+              <i
+                v-if="unsure(line)"
+                class="bi bi-question-circle-fill text-warning me-1"
+                :title="t('invoices.lines.unsure')"
+                :data-test="`line-unsure-${line.line_no}`"
+              />{{ line.raw_desc || '—' }}
+            </td>
             <td
               class="text-end tabular-nums"
               :class="{ 'text-danger fw-semibold': cellIssue(line, 'qty') }"
@@ -245,6 +256,20 @@ defineExpose({ stopEditing: () => (editing.value = null) })
                 }}</BButton>
               </template>
               <template v-else>
+                <BButton
+                  v-if="unsure(line)"
+                  size="sm"
+                  variant="outline-success"
+                  class="py-0 me-1"
+                  :disabled="busy"
+                  :title="t('invoices.lines.checkedHelp')"
+                  :data-test="`line-checked-${line.line_no}`"
+                  @click="emit('save', line.line_no, {})"
+                >
+                  <i class="bi bi-check2 me-1" aria-hidden="true" />{{
+                    t('invoices.lines.checked')
+                  }}
+                </BButton>
                 <BButton
                   size="sm"
                   variant="link"

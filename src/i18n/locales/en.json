@@ -152,12 +152,15 @@
       "FAILED": "Failed"
     },
     "failure": {
-      "scanned_pdf": "This PDF is a scan or photo without a text layer. Support for scans and photos is coming soon; until then, upload the CSV/XLSX export or a text PDF.",
+      "scanned_pdf": "This PDF is a scan or photo without a text layer. Press Try again to read it with AI.",
       "unreadable": "The file could not be read. Check that it is a valid CSV, XLSX or PDF file.",
       "file_missing": "The file did not arrive. Please upload it again.",
       "checksum_mismatch": "The file changed during upload. Please upload it again.",
       "duplicate_invoice_number": "An invoice from this supplier with the same number already exists.",
-      "unknown": "Processing failed."
+      "unknown": "Processing failed.",
+      "ai_unreadable": "The AI could not read this file. Make sure it is a supplier invoice and that the photo is sharp and well lit, then upload it again.",
+      "ai_limit": "You have reached this month's limit for photos and scanned invoices. Upload the CSV/XLSX export or a text PDF, or try again next month.",
+      "ai_disabled": "Photos and scanned invoices are currently not supported."
     },
     "list": {
       "title": "Invoices",
@@ -186,7 +189,6 @@
       "drop": "Drag and drop invoice files here",
       "or": "or",
       "browse": "Choose files",
-      "scansSoon": "Photos and scanned PDFs are supported soon.",
       "trial": "Free invoices used: {used} of {limit}",
       "state": {
         "queued": "Waiting",
@@ -205,9 +207,14 @@
         "empty": "The file is empty.",
         "duplicate_file": "This file was already uploaded.",
         "trial_limit_reached": "You have used all free invoices.",
-        "unknown": "Upload failed: {message}"
+        "unknown": "Upload failed: {message}",
+        "photo_unreadable": "This photo could not be opened. Try a JPEG or PNG photo.",
+        "unsupported_type_photos": "Only CSV, XLSX, PDF files and photos (JPEG, PNG, WebP, HEIC) are supported."
       },
-      "clear": "Clear finished"
+      "clear": "Clear finished",
+      "subtitlePhotos": "CSV, XLSX, PDF (also scanned) or a photo of a paper invoice. Up to 10 MB each; you can select several files.",
+      "camera": "Take a photo",
+      "photoTip": "Photos and scans are read by AI. Lay the invoice flat, fill the frame and avoid shadows; you check the result before it is saved."
     },
     "detail": {
       "back": "Invoices",
@@ -244,7 +251,9 @@
       "confirmedTitle": "Confirmed",
       "confirmedText": "Prices were added to your history. {n} items increased more than your alert threshold.",
       "confirmedNone": "Prices were added to your history. No increases above your alert threshold.",
-      "issuesRemaining": "Fix the remaining issues before confirming."
+      "issuesRemaining": "Fix the remaining issues before confirming.",
+      "aiBadge": "Parsed by AI, please verify",
+      "aiHelp": "This invoice was read from a photo or scan. Compare every line with the original before confirming."
     },
     "lines": {
       "title": "Line items",
@@ -266,7 +275,10 @@
       "perUnit": "Per kg / L / pcs",
       "vsPrev": "vs previous",
       "vsMonth": "vs before month",
-      "flags": "Changes"
+      "flags": "Changes",
+      "unsure": "The AI was not sure about this line.",
+      "checked": "Checked",
+      "checkedHelp": "The line matches the original"
     },
     "mapping": {
       "title": "Map the columns",
@@ -289,6 +301,13 @@
       "apply": "Apply and re-read",
       "cancel": "Cancel",
       "preview": "First rows of the file"
+    },
+    "preview": {
+      "title": "Original",
+      "open": "Open",
+      "alt": "Photo of the invoice",
+      "pdf": "Open the PDF to compare it with the lines.",
+      "unavailable": "The original file is no longer available."
     }
   },
   "flags": {
@@ -452,7 +471,7 @@
     },
     "processors": {
       "title": "Where it is stored",
-      "text": "On Amazon Web Services in Frankfurt (EU, eu-central-1). Emails are sent with Amazon SES."
+      "text": "On Amazon Web Services in Frankfurt (EU, eu-central-1). Emails are sent with Amazon SES. Photos and scanned invoices are read by an AI model (Claude by Anthropic) running on Amazon Bedrock; they are not used to train models."
     },
     "rights": {
       "title": "Your rights",

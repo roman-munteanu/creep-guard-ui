@@ -1,5 +1,6 @@
 import type {
   ColumnMapping,
+  FileLink,
   InvoiceDetail,
   InvoiceFilters,
   InvoiceHeaderPatch,
@@ -92,4 +93,9 @@ export function listVendors() {
 /** POST /api/invoices/{id}/confirm — add the invoice to the price history. */
 export function confirmInvoice(id: string) {
   return api.post<InvoiceDetail>(`/invoices/${encodeURIComponent(id)}/confirm`)
+}
+
+/** GET /api/invoices/{id}/file — link to the original file (until the invoice is confirmed). */
+export function getInvoiceFile(id: string) {
+  return api.get<FileLink>(`/invoices/${encodeURIComponent(id)}/file`)
 }

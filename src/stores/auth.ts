@@ -17,10 +17,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => user.value !== null)
   const needsOnboarding = computed(() => tenant.value !== null && !tenant.value.business_name)
+  /** Photos and scanned PDFs are accepted (read by AI on the server, Step 8). */
+  const photoUpload = ref(false)
 
   function setSession(me: MeResponse): void {
     user.value = me.user
     tenant.value = me.tenant
+    photoUpload.value = me.features?.photo_upload ?? false
     loaded.value = true
     error.value = null
   }
@@ -67,6 +70,7 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     user,
     tenant,
+    photoUpload,
     loaded,
     error,
     isAuthenticated,

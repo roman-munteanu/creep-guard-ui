@@ -9,7 +9,7 @@ import StatusBadge from '@/components/invoices/StatusBadge.vue'
 import { useInvoicePolling } from '@/composables/useInvoicePolling'
 import { useAuthStore } from '@/stores/auth'
 import type { InvoiceStatus } from '@/types/domain'
-import { checkFile, formatBytes, sha256Hex } from '@/utils/file'
+import { checkFile, formatBytes, isPhoto, preparePhoto, sha256Hex } from '@/utils/file'
 
 // Upload one or more invoice files: check → hash → presigned POST to S3 → wait for the worker.
 type State = 'queued' | 'hashing' | 'requesting' | 'uploading' | 'processing' | 'done' | 'error'
@@ -57,6 +57,10 @@ async function runQueue() {
   }
 }
 
+function problemKey(problem: string): string {
+  return problem === 'unsupported_type' && auth.photoUpload ? 'unsupported_type_photos' : problem
+}
+
 function problemMessage(err: unknown): string {
   const code = errorCode(err)
   if (
@@ -65,20 +69,35 @@ function problemMessage(err: unknown): string {
     code === 'unsupported_file_type'
   ) {
     return t(
-      `invoices.upload.problem.${code === 'unsupported_file_type' ? 'unsupported_type' : code}`,
+      `invoices.upload.problem.${code === 'unsupported_file_type' ? problemKey('unsupported_type') : code}`,
     )
   }
   return t('invoices.upload.problem.unknown', { message: (err as Error).message })
 }
 
 async function processItem(item: Item) {
-  const problem = checkFile(item.file)
-  if (problem) {
-    Object.assign(item, { state: 'error', error: t(`invoices.upload.problem.${problem}`) })
-    return
-  }
   try {
     item.state = 'hashing'
+    if (auth.photoUpload && isPhoto(item.file)) {
+      // Downscale + JPEG before the size check: phone photos are often larger than the limit.
+      const photo = await preparePhoto(item.file)
+      if (!photo) {
+        Object.assign(item, {
+          state: 'error',
+          error: t('invoices.upload.problem.photo_unreadable'),
+        })
+        return
+      }
+      item.file = photo
+    }
+    const problem = checkFile(item.file, auth.photoUpload)
+    if (problem) {
+      Object.assign(item, {
+        state: 'error',
+        error: t(`invoices.upload.problem.${problemKey(problem)}`),
+      })
+      return
+    }
     const sha = await sha256Hex(item.file)
     item.state = 'requesting'
     const res = await requestUpload(item.file, sha)
@@ -117,11 +136,13 @@ const hasFinished = computed(() => items.some((i) => i.state === 'done' || i.sta
           {{ t('invoices.upload.trial', trial) }}
         </span>
       </div>
-      <p class="text-body-secondary">{{ t('invoices.upload.subtitle') }}</p>
+      <p class="text-body-secondary">
+        {{ t(auth.photoUpload ? 'invoices.upload.subtitlePhotos' : 'invoices.upload.subtitle') }}
+      </p>
 
-      <FileDropzone @files="addFiles" />
-      <p class="small text-body-secondary mt-2">
-        <i class="bi bi-camera me-1" aria-hidden="true" />{{ t('invoices.upload.scansSoon') }}
+      <FileDropzone :photos="auth.photoUpload" @files="addFiles" />
+      <p v-if="auth.photoUpload" class="small text-body-secondary mt-2" data-test="photo-tip">
+        <i class="bi bi-camera me-1" aria-hidden="true" />{{ t('invoices.upload.photoTip') }}
       </p>
 
       <ul v-if="items.length" class="list-group mt-4" data-test="upload-list">
@@ -132,7 +153,11 @@ const hasFinished = computed(() => items.some((i) => i.state === 'done' || i.sta
           :data-test="`upload-item-${item.state}`"
         >
           <div class="d-flex flex-wrap align-items-center gap-2">
-            <i class="bi bi-file-earmark-text text-body-secondary" aria-hidden="true" />
+            <i
+              class="bi text-body-secondary"
+              :class="isPhoto(item.file) ? 'bi-file-earmark-image' : 'bi-file-earmark-text'"
+              aria-hidden="true"
+            />
             <span class="fw-semibold text-truncate file-name">{{ item.file.name }}</span>
             <span class="small text-body-secondary">{{ formatBytes(item.file.size) }}</span>
             <span class="ms-auto d-flex align-items-center gap-2">

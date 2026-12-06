@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ACCEPT_ATTRIBUTE } from '@/utils/file'
+import { acceptAttribute } from '@/utils/file'
 
-defineProps<{ disabled?: boolean }>()
+/** photos: also accept photos and offer the camera (phones). */
+defineProps<{ disabled?: boolean; photos?: boolean }>()
 const emit = defineEmits<{ files: [files: File[]] }>()
 const { t } = useI18n()
 
@@ -41,9 +42,21 @@ function onPick(e: Event) {
         type="file"
         class="d-none"
         multiple
-        :accept="ACCEPT_ATTRIBUTE"
+        :accept="acceptAttribute(photos)"
         :disabled="disabled"
         data-test="file-input"
+        @change="onPick"
+      />
+    </label>
+    <label v-if="photos" class="btn btn-outline-primary ms-2 d-md-none" :class="{ disabled }">
+      <i class="bi bi-camera me-1" aria-hidden="true" />{{ t('invoices.upload.camera') }}
+      <input
+        type="file"
+        class="d-none"
+        accept="image/*"
+        capture="environment"
+        :disabled="disabled"
+        data-test="camera-input"
         @change="onPick"
       />
     </label>

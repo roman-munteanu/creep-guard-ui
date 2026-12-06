@@ -211,6 +211,42 @@ describe('invoice review', () => {
     expect(wrapper.find('[data-test="line-edit-2"]').exists()).toBe(false)
   })
 
+  it('shows AI-parsed photos next to the table and marks unsure lines as checked', async () => {
+    const ai = invoice({
+      status: 'NEEDS_REVIEW',
+      source_type: 'image',
+      extracted_by: 'ai',
+      filename: 'note.jpg',
+      issues: [{ code: 'low_confidence', line_no: 2, message: 'The AI was not sure.' }],
+    })
+    const fetchMock = stubApi({
+      'GET /me': () => json(200, { ...me(), features: { photo_upload: true } }),
+      'GET /invoices/I1': () =>
+        json(200, { invoice: ai, lines: [line(1), line(2, { confidence: 0.4 })] }),
+      'GET /invoices/I1/file': () =>
+        json(200, { url: 'https://bucket.s3/x.jpg', content_type: 'image/jpeg', expires_at: '' }),
+      'PUT /invoices/I1/lines/2': () =>
+        json(200, {
+          invoice: { ...ai, status: 'EXTRACTED', issues: [] },
+          lines: [line(1), line(2)],
+        }),
+    })
+    const { wrapper } = await mountApp('/invoices/I1')
+    await settle()
+
+    expect(wrapper.find('[data-test="ai-badge"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="file-image"]').attributes('src')).toBe(
+      'https://bucket.s3/x.jpg',
+    )
+    expect(wrapper.find('[data-test="line-unsure-1"]').exists()).toBe(false)
+
+    await wrapper.find('[data-test="line-checked-2"]').trigger('click')
+    await settle()
+    const put = fetchMock.mock.calls.find((c) => c[0] === '/api/invoices/I1/lines/2')!
+    expect(JSON.parse(String(put[1]!.body))).toEqual({})
+    expect(wrapper.find('[data-test="line-unsure-2"]').exists()).toBe(false)
+  })
+
   it('saves header fields and shows field errors', async () => {
     let calls = 0
     stubApi({

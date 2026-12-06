@@ -11,7 +11,8 @@ export type IsoDateTime = string
 export type InvoiceStatus =
   'UPLOADED' | 'PROCESSING' | 'EXTRACTED' | 'NEEDS_REVIEW' | 'CONFIRMED' | 'FAILED'
 
-export type SourceType = 'csv' | 'xlsx' | 'pdf'
+/** `image`: a photo of a paper invoice, read by AI (Step 8). */
+export type SourceType = 'csv' | 'xlsx' | 'pdf' | 'image'
 
 export type Flag = 'PRICE_UP' | 'PRICE_DOWN' | 'PACK_SHRINK'
 
@@ -174,6 +175,8 @@ export interface Invoice {
   filename: string
   size_bytes: number
   file_sha256: string
+  /** `ai` when the content was read by the AI extractor (photos, scans; Step 8). */
+  extracted_by?: 'ai'
   issues: ValidationIssue[]
   warnings?: string[]
   failure_reason?: string
@@ -202,6 +205,8 @@ export interface InvoiceLine {
   vat_rate: DecimalString | null
   line_total_net: DecimalString | null
   pack_size?: PackSize
+  /** 0–1, set by the AI extractor until the user checks the line. */
+  confidence?: number
   ingredient_id?: string
   /** Price per kg / L / pcs (set when the invoice is confirmed). */
   norm_unit_price?: DecimalString

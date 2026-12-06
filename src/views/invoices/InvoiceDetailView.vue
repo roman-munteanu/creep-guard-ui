@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import { detailString } from '@/api/errors'
 import * as invoicesApi from '@/api/invoices'
 import ColumnMappingPanel from '@/components/invoices/ColumnMappingPanel.vue'
+import InvoiceFilePreview from '@/components/invoices/InvoiceFilePreview.vue'
 import LineReviewTable from '@/components/invoices/LineReviewTable.vue'
 import StatusBadge from '@/components/invoices/StatusBadge.vue'
 import { IN_PROGRESS, useInvoicePolling } from '@/composables/useInvoicePolling'
@@ -57,6 +58,13 @@ const lineIssueCount = computed(() => invoice.value?.issues.filter((i) => i.line
 const isTable = computed(
   () => invoice.value?.source_type === 'csv' || invoice.value?.source_type === 'xlsx',
 )
+// AI-read invoices are checked against the original, shown next to the table (Step 8).
+const aiParsed = computed(() => invoice.value?.extracted_by === 'ai')
+const showPreview = computed(
+  () => editable.value && (aiParsed.value || invoice.value?.source_type === 'image'),
+)
+// Scans that failed before photo support (Step 3) can be read now.
+const canRetry = computed(() => invoice.value?.failure_reason !== 'scanned_pdf' || auth.photoUpload)
 const needsMapping = computed(
   () => invoice.value?.issues.some((i) => i.code === 'columns_unmapped') ?? false,
 )
@@ -213,6 +221,14 @@ const failureText = computed(() => {
           >
         </h1>
         <StatusBadge :status="invoice.status" data-test="status" />
+        <span
+          v-if="aiParsed && invoice.status !== 'CONFIRMED'"
+          class="badge text-bg-info"
+          :title="t('invoices.detail.aiHelp')"
+          data-test="ai-badge"
+        >
+          <i class="bi bi-stars me-1" aria-hidden="true" />{{ t('invoices.detail.aiBadge') }}
+        </span>
         <span class="ms-auto d-flex flex-wrap gap-2">
           <template v-if="confirm">
             <span class="small align-self-center">
@@ -299,7 +315,7 @@ const failureText = computed(() => {
           {{ t('invoices.detail.openDuplicate') }}
         </RouterLink>
         <BButton
-          v-if="invoice.failure_reason !== 'scanned_pdf'"
+          v-if="canRetry"
           size="sm"
           variant="outline-danger"
           data-test="retry"
@@ -370,142 +386,151 @@ const failureText = computed(() => {
         />
       </template>
 
-      <form
+      <div
         v-if="!inProgress && invoice.status !== 'FAILED'"
-        class="card shadow-sm mb-4"
-        novalidate
-        @submit.prevent="saveHeader"
+        :class="{ 'row g-4': showPreview }"
+        data-test="review-layout"
       >
-        <div class="card-header bg-body d-flex justify-content-between">
-          <span class="fw-semibold">{{ t('invoices.detail.header') }}</span>
-          <span class="small text-body-secondary">
-            {{ t('invoices.detail.file') }}: {{ invoice.filename }} ·
-            {{ t('invoices.detail.uploaded') }} {{ d(new Date(invoice.uploaded_at)) }}
-          </span>
+        <div v-if="showPreview" class="col-lg-5 order-lg-2">
+          <InvoiceFilePreview :invoice-id="invoice.invoice_id" />
         </div>
-        <div class="card-body">
-          <fieldset :disabled="!editable || busy" class="row g-3">
-            <div class="col-md-5">
-              <label class="form-label small" for="h-vendor">{{
-                t('invoices.detail.vendor')
-              }}</label>
-              <input
-                id="h-vendor"
-                v-model="header.vendor_name"
-                class="form-control"
-                :class="{
-                  'is-invalid':
-                    fieldErrors.vendor_name || headerIssues.some((i) => i.field === 'vendor_name'),
-                }"
-                data-test="h-vendor"
-              />
+        <div :class="{ 'col-lg-7 order-lg-1': showPreview }">
+          <form class="card shadow-sm mb-4" novalidate @submit.prevent="saveHeader">
+            <div class="card-header bg-body d-flex justify-content-between">
+              <span class="fw-semibold">{{ t('invoices.detail.header') }}</span>
+              <span class="small text-body-secondary">
+                {{ t('invoices.detail.file') }}: {{ invoice.filename }} ·
+                {{ t('invoices.detail.uploaded') }} {{ d(new Date(invoice.uploaded_at)) }}
+              </span>
             </div>
-            <div class="col-md-4">
-              <label class="form-label small" for="h-number">{{
-                t('invoices.detail.number')
-              }}</label>
-              <input
-                id="h-number"
-                v-model="header.invoice_number"
-                class="form-control"
-                :class="{
-                  'is-invalid':
-                    fieldErrors.invoice_number ||
-                    headerIssues.some((i) => i.field === 'invoice_number'),
-                }"
-                data-test="h-number"
-              />
-              <div v-if="fieldErrors.invoice_number" class="invalid-feedback">
-                {{ fieldErrors.invoice_number }}
-              </div>
+            <div class="card-body">
+              <fieldset :disabled="!editable || busy" class="row g-3">
+                <div class="col-md-5">
+                  <label class="form-label small" for="h-vendor">{{
+                    t('invoices.detail.vendor')
+                  }}</label>
+                  <input
+                    id="h-vendor"
+                    v-model="header.vendor_name"
+                    class="form-control"
+                    :class="{
+                      'is-invalid':
+                        fieldErrors.vendor_name ||
+                        headerIssues.some((i) => i.field === 'vendor_name'),
+                    }"
+                    data-test="h-vendor"
+                  />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small" for="h-number">{{
+                    t('invoices.detail.number')
+                  }}</label>
+                  <input
+                    id="h-number"
+                    v-model="header.invoice_number"
+                    class="form-control"
+                    :class="{
+                      'is-invalid':
+                        fieldErrors.invoice_number ||
+                        headerIssues.some((i) => i.field === 'invoice_number'),
+                    }"
+                    data-test="h-number"
+                  />
+                  <div v-if="fieldErrors.invoice_number" class="invalid-feedback">
+                    {{ fieldErrors.invoice_number }}
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small" for="h-date">{{
+                    t('invoices.detail.date')
+                  }}</label>
+                  <input
+                    id="h-date"
+                    v-model="header.invoice_date"
+                    type="date"
+                    class="form-control"
+                    :class="{
+                      'is-invalid':
+                        fieldErrors.invoice_date ||
+                        headerIssues.some((i) => i.field === 'invoice_date'),
+                    }"
+                    data-test="h-date"
+                  />
+                </div>
+                <div class="col-6 col-md-2">
+                  <label class="form-label small" for="h-currency">{{
+                    t('invoices.detail.currency')
+                  }}</label>
+                  <select id="h-currency" v-model="header.currency" class="form-select">
+                    <option v-for="c in CURRENCIES" :key="c" :value="c">{{ c }}</option>
+                  </select>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small" for="h-net">{{
+                    t('invoices.detail.totalNet')
+                  }}</label>
+                  <input
+                    id="h-net"
+                    v-model="header.total_net"
+                    inputmode="decimal"
+                    class="form-control text-end"
+                    :class="{ 'is-invalid': headerIssues.some((i) => i.field === 'total_net') }"
+                  />
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small" for="h-vat">{{
+                    t('invoices.detail.totalVat')
+                  }}</label>
+                  <input
+                    id="h-vat"
+                    v-model="header.total_vat"
+                    inputmode="decimal"
+                    class="form-control text-end"
+                  />
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small" for="h-gross">{{
+                    t('invoices.detail.totalGross')
+                  }}</label>
+                  <input
+                    id="h-gross"
+                    v-model="header.total_gross"
+                    inputmode="decimal"
+                    class="form-control text-end"
+                  />
+                </div>
+                <div v-if="editable" class="col-md-1 d-flex align-items-end">
+                  <BButton type="submit" variant="primary" class="w-100" data-test="h-save">{{
+                    t('invoices.detail.save')
+                  }}</BButton>
+                </div>
+              </fieldset>
             </div>
-            <div class="col-md-3">
-              <label class="form-label small" for="h-date">{{ t('invoices.detail.date') }}</label>
-              <input
-                id="h-date"
-                v-model="header.invoice_date"
-                type="date"
-                class="form-control"
-                :class="{
-                  'is-invalid':
-                    fieldErrors.invoice_date ||
-                    headerIssues.some((i) => i.field === 'invoice_date'),
-                }"
-                data-test="h-date"
-              />
-            </div>
-            <div class="col-6 col-md-2">
-              <label class="form-label small" for="h-currency">{{
-                t('invoices.detail.currency')
-              }}</label>
-              <select id="h-currency" v-model="header.currency" class="form-select">
-                <option v-for="c in CURRENCIES" :key="c" :value="c">{{ c }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-3">
-              <label class="form-label small" for="h-net">{{
-                t('invoices.detail.totalNet')
-              }}</label>
-              <input
-                id="h-net"
-                v-model="header.total_net"
-                inputmode="decimal"
-                class="form-control text-end"
-                :class="{ 'is-invalid': headerIssues.some((i) => i.field === 'total_net') }"
-              />
-            </div>
-            <div class="col-6 col-md-3">
-              <label class="form-label small" for="h-vat">{{
-                t('invoices.detail.totalVat')
-              }}</label>
-              <input
-                id="h-vat"
-                v-model="header.total_vat"
-                inputmode="decimal"
-                class="form-control text-end"
-              />
-            </div>
-            <div class="col-6 col-md-3">
-              <label class="form-label small" for="h-gross">{{
-                t('invoices.detail.totalGross')
-              }}</label>
-              <input
-                id="h-gross"
-                v-model="header.total_gross"
-                inputmode="decimal"
-                class="form-control text-end"
-              />
-            </div>
-            <div v-if="editable" class="col-md-1 d-flex align-items-end">
-              <BButton type="submit" variant="primary" class="w-100" data-test="h-save">{{
-                t('invoices.detail.save')
-              }}</BButton>
-            </div>
-          </fieldset>
-        </div>
-      </form>
+          </form>
 
-      <div v-if="!inProgress && invoice.status !== 'FAILED'" class="card shadow-sm">
-        <div class="card-header bg-body fw-semibold">{{ t('invoices.lines.title') }}</div>
-        <LineReviewTable
-          ref="lineTable"
-          :lines="detail!.lines"
-          :issues="invoice.issues"
-          :editable="editable"
-          :busy="busy"
-          :confirmed="invoice.status === 'CONFIRMED'"
-          :threshold="threshold"
-          @save="saveLine"
-          @delete="removeLine"
-        />
-        <div
-          v-if="detail!.lines.length"
-          class="card-footer bg-body small text-end text-body-secondary"
-        >
-          {{ t('invoices.detail.linesSum') }}:
-          <strong class="tabular-nums" data-test="lines-sum">{{
-            formatMoney(String(linesSum), invoice.currency)
-          }}</strong>
+          <div class="card shadow-sm">
+            <div class="card-header bg-body fw-semibold">{{ t('invoices.lines.title') }}</div>
+            <LineReviewTable
+              ref="lineTable"
+              :lines="detail!.lines"
+              :issues="invoice.issues"
+              :editable="editable"
+              :busy="busy"
+              :confirmed="invoice.status === 'CONFIRMED'"
+              :threshold="threshold"
+              @save="saveLine"
+              @delete="removeLine"
+            />
+            <div
+              v-if="detail!.lines.length"
+              class="card-footer bg-body small text-end text-body-secondary"
+            >
+              {{ t('invoices.detail.linesSum') }}:
+              <strong class="tabular-nums" data-test="lines-sum">{{
+                formatMoney(String(linesSum), invoice.currency)
+              }}</strong>
+            </div>
+          </div>
         </div>
       </div>
     </template>
