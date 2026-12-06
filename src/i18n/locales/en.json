@@ -34,7 +34,8 @@
     "recipeEdit": "Edit recipe",
     "alerts": "Alerts",
     "settings": "Settings",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "landing": "Supplier price alerts & food cost"
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
@@ -99,7 +100,8 @@
       "unknown": "Something went wrong. Please try again."
     },
     "apiUnreachable": "The server is not reachable right now: {message}",
-    "deleted": "Your account and all its data were deleted."
+    "deleted": "Your account and all its data were deleted.",
+    "consent": "By continuing you agree to the {terms} and the {privacy}."
   },
   "onboarding": {
     "title": "Welcome to CreepGuard",
@@ -455,7 +457,7 @@
   },
   "privacy": {
     "title": "Privacy notice",
-    "updated": "Pilot version, December 2026",
+    "updated": "December 2026",
     "back": "Back",
     "what": {
       "title": "What we store",
@@ -480,6 +482,65 @@
     "contact": {
       "title": "Contact",
       "text": "Questions about your data: reply to any email from CreepGuard."
-    }
+    },
+    "full": "Read the full Privacy Policy on gemheap.com"
+  },
+  "footer": {
+    "about": "About CreepGuard",
+    "pricing": "Pricing",
+    "terms": "Terms",
+    "privacy": "Privacy Policy",
+    "refund": "Refund Policy",
+    "support": "Support"
+  },
+  "landing": {
+    "title": "Catch supplier price creep before it eats your margin",
+    "lead": "Upload your supplier invoices — CSV, Excel, PDF or a phone photo. CreepGuard checks every line, tracks each item's price, and tells you when prices quietly rise, packs shrink, or a dish's food cost goes up.",
+    "start": "Start free",
+    "login": "Log in",
+    "trial": "5 invoices free, no card. Login with a code sent to your email.",
+    "pricing": "See plans and pricing",
+    "example": {
+      "title": "Example alert (illustrative)",
+      "oil": "Olive oil 5 L → 4.5 L",
+      "smallerPack": "Smaller pack",
+      "dish": "Food cost · Margherita"
+    },
+    "how": "How it works",
+    "steps": {
+      "upload": {
+        "title": "Upload invoices",
+        "text": "Drop supplier exports or PDFs, or take a photo of a paper delivery note. Your column layout is remembered per supplier."
+      },
+      "check": {
+        "title": "Check and confirm",
+        "text": "Totals and line maths are checked automatically; anything unclear is highlighted for you to fix before it counts."
+      },
+      "alert": {
+        "title": "Get alerts",
+        "text": "Price increases and smaller packs are flagged against the previous purchase and last month, with the impact on your dishes by email."
+      }
+    },
+    "featuresTitle": "What you get",
+    "features": {
+      "creep": {
+        "title": "Price history",
+        "text": "Every item's price per kg, litre or piece over time, per supplier."
+      },
+      "shrink": {
+        "title": "Shrinkflation",
+        "text": "Same price, smaller pack? Flagged as a price increase per unit."
+      },
+      "foodCost": {
+        "title": "Food cost per dish",
+        "text": "Recipes with portion cost and food-cost %, updated by every confirmed invoice."
+      },
+      "photos": {
+        "title": "Photos and scans",
+        "text": "Paper invoices are read by AI, and you check them next to the original."
+      }
+    },
+    "data": "Your data stays in the EU (AWS Frankfurt); export or delete it at any time.",
+    "more": "Learn more about CreepGuard"
   }
 }

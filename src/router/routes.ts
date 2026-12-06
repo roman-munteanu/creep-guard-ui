@@ -15,11 +15,24 @@ const AppLayout = () => import('@/layouts/AppLayout.vue')
 const PublicLayout = () => import('@/layouts/PublicLayout.vue')
 
 export const routes: RouteRecordRaw[] = [
+  // Public landing (Step 7) first: "/" would otherwise match the app layout's parent record.
+  // Logged-in users go straight to the dashboard (guestOnly).
+  {
+    path: '/',
+    component: PublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'landing',
+        component: () => import('@/views/public/LandingView.vue'),
+        meta: { titleKey: 'pages.landing', guestOnly: true },
+      },
+    ],
+  },
   {
     path: '/',
     component: AppLayout,
     children: [
-      { path: '', redirect: { name: 'dashboard' } },
       {
         path: 'dashboard',
         name: 'dashboard',

@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { detailNumber, errorCode } from '@/api/errors'
 import { afterLoginLocation, safeRedirect } from '@/router/guards'
 import { useAuthStore } from '@/stores/auth'
+import { LINKS } from '@/utils/links'
 
 // Unified email-code login: the same screen signs up new users and logs in existing ones.
 const { t } = useI18n()
@@ -158,6 +159,16 @@ function changeEmail() {
               {{ cooldown > 0 ? t('auth.resendIn', { seconds: cooldown }) : t('auth.sendCode') }}
             </BButton>
             <p class="small text-body-secondary mt-3 mb-0">{{ t('auth.newAccountNote') }}</p>
+            <i18n-t keypath="auth.consent" tag="p" class="small text-body-secondary mt-2 mb-0">
+              <template #terms>
+                <a :href="LINKS.terms" target="_blank" rel="noopener">{{ t('footer.terms') }}</a>
+              </template>
+              <template #privacy>
+                <a :href="LINKS.privacy" target="_blank" rel="noopener">{{
+                  t('footer.privacy')
+                }}</a>
+              </template>
+            </i18n-t>
           </form>
 
           <form v-else novalidate @submit.prevent="submitCode">

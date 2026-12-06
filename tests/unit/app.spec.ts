@@ -77,6 +77,16 @@ describe('app shell', () => {
     expect(wrapper.text()).toContain('deleted automatically after 14 days')
   })
 
+  it('shows the public landing with pricing and legal links to guests', async () => {
+    stubApi({ 'GET /me': unauthorized })
+    const guest = await mountApp('/')
+    expect(guest.router.currentRoute.value.name).toBe('landing')
+    expect(guest.wrapper.find('[data-test="pricing"]').attributes('href')).toBe(
+      'https://gemheap.com/creepguard#pricing',
+    )
+    expect(guest.wrapper.find('[data-test="footer"]').text()).toContain('Refund Policy')
+  })
+
   it('renders 404 for unknown paths', async () => {
     const { wrapper } = await mountApp('/does-not-exist')
 

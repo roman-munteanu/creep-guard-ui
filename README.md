@@ -3,7 +3,7 @@
 > Web app for **CreepGuard**, the supplier price-creep and food-cost guard for independent restaurants, cafés and bakeries.
 > Vue 3 + TypeScript + Vite + Bootstrap 5. Backend, infrastructure and Terraform live in **`creep-guard-be`**.
 >
-> **MVP scope:** English-only UI, served at the **AWS-generated CloudFront URL** (`https://dXXXXXXXXXXXXX.cloudfront.net`), with **CSV / XLSX / text-PDF** invoice upload. The custom domain `creepguard.gemheap.com` (Step 7), photo upload (Step 8), Romanian/Russian (Step 9) and Paddle billing (Step 10) come after the MVP. Step numbers refer to the implementation plan in the `creep-guard-be` README.
+> **Scope:** English-only UI at **`https://creepguard.gemheap.com`** (Step 7; the AWS-generated CloudFront URL keeps working), with CSV / XLSX / PDF upload and photos (Step 8). Romanian/Russian (Step 9) and Paddle billing (Step 10) come next. The public product page, pricing and legal pages live on **gemheap.com** (`/creepguard`, `/terms`, `/privacy`, `/refund`, `/support`). Step numbers refer to the implementation plan in the `creep-guard-be` README.
 
 ---
 
@@ -47,7 +47,7 @@ Design principles:
 ### 2.1 Runtime model
 
 ```
-Browser ──► https://dXXXXXXXXXXXXX.cloudfront.net  (CloudFront; Step 7: https://creepguard.gemheap.com)
+Browser ──► https://creepguard.gemheap.com  (CloudFront; also https://dXXXXXXXXXXXXX.cloudfront.net)
               ├── /*        → S3 bucket with this app's dist/ (index.html + hashed assets)
               └── /api/*    → API Gateway → Go Lambdas (creep-guard-be)
 Browser ──► S3 uploads bucket                       (direct file upload via presigned POST)
@@ -72,14 +72,12 @@ Browser ──► S3 uploads bucket                       (direct file upload vi
 
 #### Public pages (no login)
 
-MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing and the full legal pages come with the custom domain in Step 7, because Paddle requires them.
+**Landing**, **Login**, a short **Privacy notice** and **Not Found**. Pricing and the full legal pages are on gemheap.com (the Paddle-approved site), linked from the landing, the login page and the public footer (`src/utils/links.ts`).
 
 | Route | Page | Purpose |
 |-------|------|---------|
-| `/` *(Step 7)* | **Landing** | What the product does, the shrinkflation example, how it works in 3 steps, call to action. Also serves as the site Paddle reviews for approval. |
-| `/pricing` *(Step 7)* | **Pricing** | Free trial (**5 invoices**, no card) / Starter / Pro plans, monthly vs annual toggle, FAQ. "Try 5 invoices free" leads to `/login`. |
-| `/privacy` | **Privacy notice** | MVP: a short notice (what is stored, raw files deleted after confirmation, how to delete your account), linked from the login page. Expanded into the full Privacy Policy in Step 7. |
-| `/terms`, `/refund` *(Step 7)* | **Legal** | Terms of Service and Refund Policy. Required by Paddle. |
+| `/` *(Step 7)* | **Landing** | Logged-out visitors only (logged-in users go to the dashboard): what the product does, an example alert, how it works in 3 steps, features, "Start free" → `/login`, and links to pricing on `gemheap.com/creepguard#pricing`. The app stays `noindex`; the indexed product page is `gemheap.com/creepguard`. |
+| `/privacy` | **Privacy notice** | A short in-app notice (what is stored, raw files deleted after confirmation, AI for photos, how to delete your account) with a link to the full Privacy Policy on gemheap.com. Terms, Privacy Policy and Refund Policy are on gemheap.com; the login page links Terms and Privacy. |
 | `/login` | **Login** | Step 1: enter your email (`POST /api/auth/request-code`). Step 2: enter the 6-digit code (`POST /api/auth/verify-code`). Includes "resend code" with a cooldown timer and shows a clear error after too many attempts. The same screen handles both sign-up and sign-in. |
 | `/:pathMatch(.*)*` | **Not Found** | 404 page with a link back to the dashboard. |
 
@@ -100,7 +98,7 @@ MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing a
 | `/recipes/new`, `/recipes/:id` | **Recipe editor** | Dish name, menu price (gross) and VAT rate, then ingredient rows (ingredient, quantity per portion, unit, yield %). Shows a **live cost breakdown** per row, the total portion cost and the food-cost %, plus a small history of how this dish's food cost changed over time. |
 | `/alerts` | **Alerts** | Log of every price-creep alert (date, vendor, invoice, flagged items, affected dishes, whether the email was sent), filterable by date range and vendor. |
 | `/settings` | **Settings / Profile** | Business name, alert recipient email, currency, language, **alert threshold %**, *email alerts on/off*, *detect pack shrinkage on/off*, food-cost colour-band limits. Account section: email (read-only), log out. **Your data** (Step 6): download all data (JSON) and the price history (CSV); **delete account** after typing DELETE (redirects to login with a confirmation notice). |
-| `/billing` *(Step 10)* | **Billing** | Current plan and status, free-trial usage ("3 of 5 free invoices used") or the monthly quota bar, upgrade (Paddle overlay checkout), and a "Manage subscription" button that opens the Paddle customer portal (update card, cancel, download receipts). Also shows banners when the free invoices are used up, payment is past due, or the quota is reached. |
+| `/billing` *(Step 10)* | **Billing** | Current plan and status, free-trial usage ("3 of 5 free invoices used") or the monthly quota bar, upgrade (`POST /api/billing/checkout` → redirect to the Paddle checkout page on `gemheap.com/pay`, back to `/billing?paid=1`), and a "Manage subscription" button that opens the Paddle customer portal (update card, cancel, download receipts). Also shows banners when the free invoices are used up, payment is past due, or the quota is reached. |
 
 #### Shared layout
 
@@ -134,7 +132,7 @@ MVP: **Login**, a short **Privacy notice** and **Not Found**. Landing, Pricing a
 | HTTP | Thin typed `fetch` wrapper | `credentials: 'include'`, JSON errors mapped to toasts, global 401 handling |
 | Dates | Native `Intl` (+ `date-fns` if needed in Step 4) | Date-range presets, ISO dates for the API |
 | Money | Decimal strings from the API, formatted with `Intl.NumberFormat` | No float math on prices in the UI |
-| Payments *(Step 10)* | **Paddle.js v2** (overlay checkout) | Loaded lazily, only on the Billing and Pricing pages |
+| Payments *(Step 10)* | **Paddle**, server-created transactions | No Paddle.js in the app: the backend creates the transaction and the browser is redirected to `gemheap.com/pay?_ptxn=…` (Paddle.js runs there), so the app's CSP stays strict |
 | Testing | **Vitest** + **@vue/test-utils** | Unit tests for composables, formatters and stores |
 | Quality | **vue-tsc**, **ESLint** (flat config, `eslint-plugin-vue`, `typescript-eslint`), **Prettier** | `npm run lint`, `npm run typecheck` |
 | Hosting | **S3 (private) + CloudFront (OAC)** | Provisioned by `creep-guard-be` Terraform; this repo only builds and syncs |
@@ -178,7 +176,7 @@ creep-guard-ui/
     │   ├── catalog.ts             # vendors, csv profiles, skus, ingredients
     │   ├── recipes.ts
     │   ├── alerts.ts · dashboard.ts · settings.ts
-    │   └── billing.ts             # (Step 10)
+    │   └── billing.ts             # (Step 10) GET /billing, POST /billing/checkout → redirect URL, POST /billing/portal
     ├── types/                     # DTOs mirroring creep-guard-be (Invoice, Line, Sku, Ingredient, Recipe, Alert, Tenant…)
     ├── stores/                    # Pinia: auth, tenant, invoices, catalog, recipes, ui
     ├── composables/
@@ -187,12 +185,11 @@ creep-guard-ui/
     │   ├── useDateRange.ts        # presets + query-string sync
     │   ├── useMoney.ts            # locale-aware currency / unit-price formatting
     │   ├── usePagination.ts       # cursor pagination
-    │   └── usePaddle.ts           # lazy Paddle.js loader (Step 10)
     ├── layouts/
-    │   ├── PublicLayout.vue       # landing, pricing, legal, login
+    │   ├── PublicLayout.vue       # landing, login, privacy notice; footer links to gemheap.com
     │   └── AppLayout.vue          # navbar, banners, content area
     ├── views/
-    │   ├── public/                # MVP: PrivacyView, NotFoundView · Step 7: LandingView, PricingView, TermsView, RefundView
+    │   ├── public/                # LandingView (Step 7), PrivacyView, NotFoundView
     │   ├── auth/                  # LoginView, OnboardingView
     │   ├── DashboardView.vue
     │   ├── invoices/              # InvoicesListView, InvoiceUploadView, InvoiceDetailView
@@ -249,11 +246,8 @@ Vite embeds `VITE_*` variables **into the public bundle at build time**. Put onl
 |----------|---------|---------|
 | `VITE_API_BASE` | `/api` | API prefix (same origin; leave as is) |
 | `API_PROXY_TARGET` *(dev server only)* | `http://localhost:8080` | Where `npm run dev` proxies `/api`. Not exposed to the browser (no `VITE_` prefix). |
-| `VITE_APP_URL` *(optional)* | `https://creepguard.gemheap.com` (Step 7) | Canonical URL. In the MVP leave it unset: the app uses `window.location.origin`, since the CloudFront URL is only known after `terraform apply`. |
+| `VITE_APP_URL` *(optional)* | `https://creepguard.gemheap.com` | Canonical URL. Usually unset: the app uses `window.location.origin`. |
 | `VITE_DEFAULT_LOCALE` | `en` | Fallback language (the only one in the MVP) |
-| `VITE_PADDLE_ENVIRONMENT` *(Step 10)* | `sandbox` / `production` | Paddle.js environment |
-| `VITE_PADDLE_CLIENT_TOKEN` *(Step 10)* | `test_…` / `live_…` | Paddle **client-side** token (public by design) |
-| `VITE_PADDLE_PRICE_STARTER_MONTHLY` … *(Step 10)* | `pri_…` | Paddle price IDs per plan and interval |
 
 Files:
 
@@ -342,13 +336,13 @@ deploy: ## Build and deploy to S3 + CloudFront
 	aws cloudfront create-invalidation --distribution-id $(DIST_ID) --paths "/index.html"
 ```
 
-Usage: `make deploy` (or `make deploy BUCKET=… DIST_ID=…` to override). In the MVP the app is reached at its `https://<id>.cloudfront.net` URL (`terraform output -raw app_url`), and from Step 7 at `creepguard.gemheap.com`. The deploy process is the same either way.
+Usage: `make deploy` (or `make deploy BUCKET=… DIST_ID=…` to override). The app is reached at `https://creepguard.gemheap.com` (`terraform output -raw app_url`); the `https://<id>.cloudfront.net` URL (`terraform output -raw cloudfront_url`) keeps working. The deploy process is the same either way.
 
 Notes:
 
 - **Order matters:** upload the assets first, then `index.html`, so a user never loads an `index.html` that points at chunks not uploaded yet.
 - **SPA deep links** (`/invoices/123` on reload) are handled by a CloudFront Function in `creep-guard-be` that rewrites extension-less paths to `/index.html`. Don't add S3 website hosting or CloudFront custom error pages, because they would also mask real API 404s.
-- **Security headers** (CSP, HSTS, X-Frame-Options) come from a CloudFront response-headers policy defined in `creep-guard-be`. If you add a new third-party script (e.g. Paddle.js), update the CSP there as well.
+- **Security headers** (CSP, HSTS, X-Frame-Options) come from a CloudFront response-headers policy defined in `creep-guard-be`. If you add a new third-party script, update the CSP there as well (Paddle.js is not needed: checkout runs on gemheap.com).
 - **Rollback:** check out the previous tag, then build and deploy again. Users with an open tab can hit missing chunks after a `--delete` sync, so the app reloads itself when a lazy chunk fails to load (`router.onError` → `location.reload()`).
 
 ### 5.7 CI/CD (after the MVP)
