@@ -46,6 +46,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'pages.onboarding', requiresAuth: true },
       },
       {
+        path: 'billing',
+        name: 'billing',
+        component: () => import('@/views/BillingView.vue'),
+        meta: { titleKey: 'pages.billing', requiresAuth: true },
+      },
+      {
         path: 'settings',
         name: 'settings',
         component: () => import('@/views/SettingsView.vue'),

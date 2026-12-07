@@ -60,6 +60,9 @@ const navItems = [
             <BDropdownItem :to="{ name: 'settings' }">
               <i class="bi bi-gear me-2" aria-hidden="true" />{{ t('nav.settings') }}
             </BDropdownItem>
+            <BDropdownItem v-if="auth.billing" :to="{ name: 'billing' }" data-test="nav-billing">
+              <i class="bi bi-credit-card me-2" aria-hidden="true" />{{ t('nav.billing') }}
+            </BDropdownItem>
             <BDropdownDivider />
             <BDropdownItem data-test="logout" @click="logout">
               <i class="bi bi-box-arrow-right me-2" aria-hidden="true" />{{ t('nav.logout') }}

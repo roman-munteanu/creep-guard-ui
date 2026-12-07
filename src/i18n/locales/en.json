@@ -15,7 +15,8 @@
     "logout": "Log out",
     "toggle": "Toggle navigation",
     "account": "Account",
-    "logoutFailed": "Could not log out. Please try again."
+    "logoutFailed": "Could not log out. Please try again.",
+    "billing": "Billing"
   },
   "pages": {
     "login": "Log in",
@@ -35,7 +36,8 @@
     "alerts": "Alerts",
     "settings": "Settings",
     "notFound": "Page not found",
-    "landing": "Supplier price alerts & food cost"
+    "landing": "Supplier price alerts & food cost",
+    "billing": "Billing"
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
@@ -142,7 +144,8 @@
     "deleteHelp": "Permanently deletes your account, invoices, price history, ingredients and recipes. This can't be undone.",
     "deleteType": "Type DELETE to confirm",
     "deleteButton": "Delete my account",
-    "deleteFailed": "Could not delete the account: {message}"
+    "deleteFailed": "Could not delete the account: {message}",
+    "manageBilling": "Billing"
   },
   "invoices": {
     "status": {
@@ -211,7 +214,9 @@
         "trial_limit_reached": "You have used all free invoices.",
         "unknown": "Upload failed: {message}",
         "photo_unreadable": "This photo could not be opened. Try a JPEG or PNG photo.",
-        "unsupported_type_photos": "Only CSV, XLSX, PDF files and photos (JPEG, PNG, WebP, HEIC) are supported."
+        "unsupported_type_photos": "Only CSV, XLSX, PDF files and photos (JPEG, PNG, WebP, HEIC) are supported.",
+        "quota_reached": "You have reached this month's invoice limit of your plan.",
+        "subscription_inactive": "Your subscription is not active."
       },
       "clear": "Clear finished",
       "subtitlePhotos": "CSV, XLSX, PDF (also scanned) or a photo of a paper invoice. Up to 10 MB each; you can select several files.",
@@ -542,5 +547,48 @@
     },
     "data": "Your data stays in the EU (AWS Frankfurt); export or delete it at any time.",
     "more": "Learn more about CreepGuard"
+  },
+  "billing": {
+    "title": "Billing",
+    "current": "Current plan",
+    "plans": {
+      "trial": "Free trial",
+      "starter": "Starter",
+      "pro": "Pro"
+    },
+    "status": {
+      "active": "Active",
+      "trialing": "Trial",
+      "past_due": "Payment due",
+      "paused": "Paused",
+      "canceled": "Canceled"
+    },
+    "renews": "Renews on {date}",
+    "cancelAt": "Ends on {date} (canceled)",
+    "manage": "Manage subscription",
+    "trialUsage": "Free invoices used",
+    "monthUsage": "Invoices this month",
+    "aiUsage": "Photos and scans this month",
+    "choose": "Choose a plan",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "perMonth": "/ month",
+    "perYear": "/ year",
+    "twoMonthsFree": "2 months free",
+    "f": {
+      "invoices": "{n} invoices per month",
+      "ai": "{n} photos or scans per month",
+      "venues": "1 venue | {n} venues",
+      "users": "1 user | {n} users"
+    },
+    "upgrade": "Upgrade",
+    "upgradeLink": "See plans and upgrade",
+    "note": "Prices in USD before VAT or sales tax, which Paddle (our Merchant of Record) calculates at checkout. Local prices may differ. Cancel anytime in Manage subscription.",
+    "activating": "Payment received. Activating your plan…",
+    "block": {
+      "trial_limit_reached": "You have used your 5 free invoices. Choose a plan to keep uploading; your history, recipes and alerts stay available.",
+      "quota_reached": "You have reached this month's invoice limit. Upgrade to Pro or wait for next month.",
+      "subscription_inactive": "Your subscription is not active. Renew it in Manage subscription to upload invoices again."
+    }
   }
 }

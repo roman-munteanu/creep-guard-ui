@@ -194,7 +194,10 @@ async function logout() {
             <dt class="col-sm-4">{{ t('settings.plan') }}</dt>
             <dd class="col-sm-8">
               <template v-if="trial">{{ t('settings.planTrial', trial) }}</template>
-              <template v-else>{{ auth.tenant?.plan }}</template>
+              <template v-else>{{ t(`billing.plans.${auth.tenant?.plan}`) }}</template>
+              <RouterLink v-if="auth.billing" :to="{ name: 'billing' }" class="ms-2">{{
+                t('settings.manageBilling')
+              }}</RouterLink>
             </dd>
           </dl>
           <BButton

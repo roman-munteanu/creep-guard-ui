@@ -19,11 +19,14 @@ export const useAuthStore = defineStore('auth', () => {
   const needsOnboarding = computed(() => tenant.value !== null && !tenant.value.business_name)
   /** Photos and scanned PDFs are accepted (read by AI on the server, Step 8). */
   const photoUpload = ref(false)
+  /** Paddle billing is configured (Billing page, upgrade prompts; Step 10). */
+  const billing = ref(false)
 
   function setSession(me: MeResponse): void {
     user.value = me.user
     tenant.value = me.tenant
     photoUpload.value = me.features?.photo_upload ?? false
+    billing.value = me.features?.billing ?? false
     loaded.value = true
     error.value = null
   }
@@ -71,6 +74,7 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     tenant,
     photoUpload,
+    billing,
     loaded,
     error,
     isAuthenticated,

@@ -29,7 +29,7 @@ export interface MeResponse {
   user: User
   tenant: Tenant
   /** Optional capabilities enabled on the server. */
-  features?: { photo_upload: boolean }
+  features?: { photo_upload: boolean; billing?: boolean }
 }
 
 /** GET /api/invoices/{id}/file — short-lived link to the original file. */

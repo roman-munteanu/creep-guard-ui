@@ -22,6 +22,7 @@ interface Item {
   error?: string
   invoiceId?: string
   existingId?: string
+  blocked?: boolean
   status?: InvoiceStatus
 }
 
@@ -66,6 +67,8 @@ function problemMessage(err: unknown): string {
   if (
     code === 'duplicate_file' ||
     code === 'trial_limit_reached' ||
+    code === 'quota_reached' ||
+    code === 'subscription_inactive' ||
     code === 'unsupported_file_type'
   ) {
     return t(
@@ -114,6 +117,9 @@ async function processItem(item: Item) {
   } catch (err) {
     item.state = 'error'
     item.error = problemMessage(err)
+    const code = errorCode(err)
+    item.blocked =
+      code === 'trial_limit_reached' || code === 'quota_reached' || code === 'subscription_inactive'
     item.existingId = detailString(err, 'invoice_id')
   }
 }
@@ -124,6 +130,8 @@ function clearFinished() {
   }
 }
 
+// Plan limits reached: point to the Billing page.
+const blocked = computed(() => items.some((i) => i.blocked))
 const hasFinished = computed(() => items.some((i) => i.state === 'done' || i.state === 'error'))
 </script>
 
@@ -199,6 +207,9 @@ const hasFinished = computed(() => items.some((i) => i.state === 'done' || i.sta
           </div>
         </li>
       </ul>
+      <p v-if="auth.billing && blocked" class="small mt-2" data-test="upgrade-link">
+        <RouterLink :to="{ name: 'billing' }">{{ t('billing.upgradeLink') }}</RouterLink>
+      </p>
       <div v-if="hasFinished" class="text-end mt-2">
         <BButton variant="link" size="sm" @click="clearFinished">{{
           t('invoices.upload.clear')
