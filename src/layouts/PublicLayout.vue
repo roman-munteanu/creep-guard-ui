@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import { LINKS } from '@/utils/links'
 
 const { t } = useI18n()
@@ -15,7 +16,10 @@ const { t } = useI18n()
         <img src="/favicon.svg" alt="" width="32" height="32" />
         <span class="fs-5 fw-semibold text-body">{{ t('app.name') }}</span>
       </RouterLink>
-      <nav class="ms-auto d-flex gap-3 small">
+      <nav class="ms-auto d-flex align-items-center gap-3 small">
+        <ul class="navbar-nav">
+          <LocaleSwitcher />
+        </ul>
         <a :href="LINKS.pricing" class="link-secondary">{{ t('footer.pricing') }}</a>
         <RouterLink :to="{ name: 'login' }" class="link-secondary">{{
           t('landing.login')

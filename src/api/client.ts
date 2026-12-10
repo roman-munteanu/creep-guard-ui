@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from '@/types/api'
+import { currentLocale } from '@/i18n'
 
 // Thin typed fetch wrapper for creep-guard-be.
 //
@@ -81,6 +82,8 @@ async function toApiError(res: Response): Promise<ApiError> {
 async function request<T>(method: Method, path: string, opts: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    // The API localizes error/validation messages and emails (login code) to this language.
+    'Accept-Language': currentLocale(),
     [CLIENT_HEADER]: CLIENT_HEADER_VALUE,
     ...opts.headers,
   }

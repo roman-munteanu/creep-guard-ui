@@ -3,7 +3,7 @@
 > Web app for **CreepGuard**, the supplier price-creep and food-cost guard for independent restaurants, cafés and bakeries.
 > Vue 3 + TypeScript + Vite + Bootstrap 5. Backend, infrastructure and Terraform live in **`creep-guard-be`**.
 >
-> **Scope:** English-only UI at **`https://creepguard.gemheap.com`** (Step 7; the AWS-generated CloudFront URL keeps working), with CSV / XLSX / PDF upload and photos (Step 8). Romanian/Russian (Step 9) and Paddle billing (Step 10) come next. The public product page, pricing and legal pages live on **gemheap.com** (`/creepguard`, `/terms`, `/privacy`, `/refund`, `/support`). Step numbers refer to the implementation plan in the `creep-guard-be` README.
+> **Scope:** UI in English, Romanian and Russian (Step 9) at **`https://creepguard.gemheap.com`** (Step 7; the AWS-generated CloudFront URL keeps working), with CSV / XLSX / PDF upload and photos (Step 8). Paddle billing is live (Step 10). The public product page, pricing and legal pages live on **gemheap.com** (`/creepguard`, `/terms`, `/privacy`, `/refund`, `/support`). Step numbers refer to the implementation plan in the `creep-guard-be` README.
 
 ---
 
@@ -37,7 +37,7 @@ Design principles:
 
 - **Desktop/tablet first, fully responsive.** Mapping and recipe work happens on a laptop. Checking an alert or uploading a photo happens on a phone. There is no native mobile app.
 - **Trust over automation.** Anything the parser is unsure about is highlighted for review before it affects prices or alerts.
-- **Languages:** **English only in the MVP.** Every string still goes through `vue-i18n` (`t('…')`), so adding Romanian and Russian in Step 9 means adding locale files plus a language switcher, not refactoring.
+- **Languages:** English, Romanian, Russian (Step 9). Every string goes through `vue-i18n` (`t('…')`). First visit: browser language (`ro-MD` → ro), otherwise English. The switcher (navbar and public header) remembers the choice in `localStorage` (`cg_locale`) and saves it on the account (`PUT /api/me {locale}`), which also sets the language of alert emails. Without an explicit choice, the UI follows the account's language after login. Every API request sends `Accept-Language`, so error messages and the login-code email come back in the same language. Numbers, prices and dates use the current locale (`1.220,50` ro, `1 220,50` ru), unit labels too (`buc`, `кг`, `шт`). Russian and Romanian use 3 plural forms (`pluralRules` in `src/i18n/index.ts`).
 - **No secrets in the browser.** The session lives in an HttpOnly cookie set by the API. The SPA never reads or stores a token.
 
 ---
@@ -127,7 +127,7 @@ Browser ──► S3 uploads bucket                       (direct file upload vi
 | UI kit | **Bootstrap 5.3** + **bootstrap-vue-next** + **Bootstrap Icons** | Tables, forms, modals, offcanvas, toasts; colour modes (light/dark) |
 | State | **Pinia** | `auth` (Step 1); `invoices`, `catalog` (vendors, SKUs, ingredients), `recipes`, `ui` added with their pages |
 | Routing | **Vue Router 5** | HTML5 history mode, lazy-loaded routes, guards |
-| i18n | **vue-i18n** (Composition mode) | MVP: `en` only (all strings through `t()`); `ro`, `ru` + locale-aware formatting in Step 9 |
+| i18n | **vue-i18n** (Composition mode) | `en`, `ro`, `ru`; locale-aware number/date/unit formatting; ro/ru plural rules |
 | Charts | **Chart.js** + **vue-chartjs** | Price trends, food-cost history |
 | HTTP | Thin typed `fetch` wrapper | `credentials: 'include'`, JSON errors mapped to toasts, global 401 handling |
 | Dates | Native `Intl` (+ `date-fns` if needed in Step 4) | Date-range presets, ISO dates for the API |
@@ -201,7 +201,7 @@ creep-guard-ui/
     │   └── BillingView.vue        # (Step 10)
     ├── components/
     │   ├── settings/              # [Step 2] BusinessFields (shared by Onboarding and Settings)
-    │   ├── common/                # [Step 4] DeltaBadge, FlagBadges · [Step 6] LoadingRows, LoadingBlock (skeletons) · later: DateRangePicker, EmptyState, LanguageSwitcher (Step 9)
+    │   ├── common/                # [Step 4] DeltaBadge, FlagBadges · [Step 6] LoadingRows, LoadingBlock (skeletons) · [Step 9] LocaleSwitcher · later: DateRangePicker, EmptyState
     │   ├── invoices/              # [Step 3] StatusBadge, FileDropzone, LineReviewTable (inline edit), ColumnMappingPanel · [Step 8] InvoiceFilePreview (original photo/PDF next to the table), camera input, Checked button on unsure lines
     │   ├── catalog/               # (item linking is inline in UnmappedItemsView)
     │   ├── recipes/               # [Step 5] FoodCostBadge (Settings colour bands), AlertCard
@@ -209,7 +209,7 @@ creep-guard-ui/
     │   └── billing/               # PlanCard, QuotaBar (Step 10)
     ├── i18n/
     │   ├── index.ts
-    │   └── locales/               # en.json (MVP) · ro.json, ru.json (Step 9)
+    │   └── locales/               # en.json (source) · ro.json, ru.json (Step 9; same keys — `tests/unit/i18n.spec.ts` checks it)
     ├── assets/
     │   └── styles/                # main.css (brand colours via Bootstrap CSS variables + app styles)
     └── utils/                     # format.ts, file.ts, dates.ts (range presets), match.ts (ingredient suggestions)

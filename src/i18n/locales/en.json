@@ -16,7 +16,8 @@
     "toggle": "Toggle navigation",
     "account": "Account",
     "logoutFailed": "Could not log out. Please try again.",
-    "billing": "Billing"
+    "billing": "Billing",
+    "language": "Language"
   },
   "pages": {
     "login": "Log in",

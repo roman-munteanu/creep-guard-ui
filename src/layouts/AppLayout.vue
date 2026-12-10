@@ -13,6 +13,7 @@ import {
 } from 'bootstrap-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import { useAuthStore } from '@/stores/auth'
 
 // The session is loaded by the router guard before any page in this layout renders.
@@ -56,6 +57,7 @@ const navItems = [
           <BButton :to="{ name: 'invoice-upload' }" variant="light" size="sm" class="my-2 my-lg-0">
             <i class="bi bi-cloud-arrow-up me-1" aria-hidden="true" />{{ t('nav.upload') }}
           </BButton>
+          <LocaleSwitcher />
           <BNavItemDropdown end :text="auth.tenant?.business_name || t('nav.account')">
             <BDropdownItem :to="{ name: 'settings' }">
               <i class="bi bi-gear me-2" aria-hidden="true" />{{ t('nav.settings') }}
