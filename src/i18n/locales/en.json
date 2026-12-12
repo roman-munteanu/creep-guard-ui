@@ -166,7 +166,8 @@
       "unknown": "Processing failed.",
       "ai_unreadable": "The AI could not read this file. Make sure it is a supplier invoice and that the photo is sharp and well lit, then upload it again.",
       "ai_limit": "You have reached this month's limit for photos and scanned invoices. Upload the CSV/XLSX export or a text PDF, or try again next month.",
-      "ai_disabled": "Photos and scanned invoices are currently not supported."
+      "ai_disabled": "Photos and scanned invoices are currently not supported.",
+      "ai_unavailable": "Photo and scan reading is temporarily unavailable. Please try again later."
     },
     "list": {
       "title": "Invoices",

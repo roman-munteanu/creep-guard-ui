@@ -166,7 +166,8 @@
       "unknown": "Procesarea a eșuat.",
       "ai_unreadable": "AI-ul nu a putut citi acest fișier. Verificați că este o factură de la furnizor și că fotografia este clară și bine luminată, apoi încărcați-o din nou.",
       "ai_limit": "Ați atins limita lunară pentru fotografii și facturi scanate. Încărcați exportul CSV/XLSX sau un PDF cu text ori încercați luna viitoare.",
-      "ai_disabled": "Fotografiile și facturile scanate nu sunt acceptate momentan."
+      "ai_disabled": "Fotografiile și facturile scanate nu sunt acceptate momentan.",
+      "ai_unavailable": "Citirea fotografiilor și a scanărilor este temporar indisponibilă. Încercați din nou mai târziu."
     },
     "list": {
       "title": "Facturi",
